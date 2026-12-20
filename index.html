@@ -392,6 +392,8 @@ section{animation:fade .3s ease}
 .pstep .t{flex:1}.pstep small{display:block;color:var(--mute);font-size:13px;font-weight:700}.pstep .pp{color:var(--brown)}.pstep input{width:24px;height:24px;accent-color:var(--g)}
 .pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pgrid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px}.pgrid small{font-size:11px;color:var(--mute)}
 .bnav button{font-size:11px}
+.ri{display:grid;grid-template-columns:minmax(0,1fr) auto 64px;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:15px;align-items:center}.ri i{font-style:normal;font-weight:900;text-align:right}
+.rl{margin:6px 0 0;padding-left:18px}.rl li{margin:5px 0}
 .magic{background:var(--land);border:1.5px dashed var(--route);border-radius:14px;padding:12px;margin:12px 0}
 .qrbox{background:#fff;border-radius:14px;padding:10px;max-width:300px;margin:10px auto}.qrbox svg{display:block;width:100%;height:auto}
 </style>
@@ -487,7 +489,7 @@ let CONN=lsGet('lgx3_conn')||{url:'',key:''};
 let cur=today(),tab='today',busy=false,lastErr='';
 const open={};
 const C=()=>{const c=Object.assign({},DEF,S.cfg||{});c.prof=Object.assign({},DEF.prof,(S.cfg||{}).prof||{});c.sched=Object.assign({},DEF.sched,(S.cfg||{}).sched||{});return c};
-function saveLocal(){_xp=null;lsSet('lgx3',S);lsSet('lgx3_meta',M)}
+function saveLocal(){_xp=null;_rp=null;lsSet('lgx3',S);lsSet('lgx3_meta',M)}
 const dayObj=d=>S.days[d]||(S.days[d]={date:d,q:{}});
 function markDay(d){dayObj(d).u=Date.now();if(!M.dd.includes(d))M.dd.push(d);saveLocal();soon()}
 function markRep(id){S.reports[id].u=Date.now();if(!M.dr.includes(id))M.dr.push(id);saveLocal();soon()}
@@ -546,7 +548,11 @@ function bandMap(rows){
 const band=d=>{const b=Object.assign({},S.band[d]||{}),m=(S.days[d]||{}).bm||{};for(const k in m)if(m[k]!=null)b[k]=m[k];return b};
 
 /* ================= body & targets ================= */
-function repsSorted(){return Object.values(S.reports).filter(r=>r&&r.date).sort((a,b)=>a.date<b.date?-1:1)}
+function repsSorted(){return Object.values(S.reports).filter(r=>r&&r.date&&!r.del).sort((a,b)=>a.date<b.date||(a.date===b.date&&(a.u||0)<(b.u||0))?-1:1)}
+/* report points: InBody or blood test +50 once a week per type; quick check +10 once a day. Same report twice = 0. */
+let _rp=null;
+function repPts(){if(_rp)return _rp;const m={},last={};for(const r of repsSorted()){const t=r.type||'other',gap=t==='other'?1:7;if(last[t]&&(pd(r.date)-pd(last[t]))/864e5<gap){m[r.id]=0;continue}m[r.id]=t==='other'?10:50;last[t]=r.date}return _rp=m}
+const repTotal=ym=>Object.entries(repPts()).reduce((s,[id,p])=>s+(!ym||(S.reports[id].date||'').slice(0,7)===ym?p:0),0);
 function latest(id){const rs=repsSorted();for(let i=rs.length-1;i>=0;i--){const v=(rs[i].v||{})[id];if(v!=null&&v!=='')return{v:+v,date:rs[i].date}}const B0=BASE(),b=B0.v[id];return b!=null?{v:b,date:B0.date,base:1}:null}
 function first(id){const rs=repsSorted();for(const r of rs){const v=(r.v||{})[id];if(v!=null&&v!=='')return{v:+v,date:r.date}}const B0=BASE(),b=B0.v[id];return b!=null?{v:b,date:B0.date}:null}
 function series(id){const s=repsSorted().filter(r=>(r.v||{})[id]!=null&&r.v[id]!=='').map(r=>({d:r.date,v:+r.v[id]}));const B0=BASE();if(B0.v[id]!=null&&!s.some(x=>x.d===B0.date))s.unshift({d:B0.date,v:B0.v[id]});return s}
@@ -583,7 +589,7 @@ const need=L=>100*L*(L-1);
 const levelOf=x=>{let L=1;while(x>=need(L+1))L++;return L};
 const titleOf=L=>TITLES[Math.min(L,TITLES.length-1)];
 let _xp=null;
-const totalXP=()=>_xp!=null?_xp:(_xp=Object.keys(S.days).reduce((s,d)=>s+dayXP(d),0)+Object.keys(S.reports).length*50+monthBonusTotal()+goalPtsTotal());
+const totalXP=()=>_xp!=null?_xp:(_xp=Object.keys(S.days).reduce((s,d)=>s+dayXP(d),0)+repTotal()+monthBonusTotal()+goalPtsTotal());
 const costOf=r=>r.cost!=null?+r.cost:need(+r.l||2);
 const spent=()=>(C().claims||[]).reduce((s,c)=>s+(+c.cost||0)-(+c.won||0),0);
 const balance=()=>totalXP()-spent();
@@ -595,7 +601,7 @@ const prevYm=ym=>{const d=pd(ym+'-01');d.setMonth(d.getMonth()-1);return ds(d).s
 const CHX={good:'Streak days (half the quests done)',perfect:'Perfect days',green:'Green recovery days'};
 const chName=k=>CHX[k]||((quests().find(q=>q.id===k)||{}).n)||k;
 function chCount(k,ym){const L=monthDays(ym);if(k==='perfect')return L.filter(isPerfect).length;if(k==='good')return L.filter(d=>doneRatio(d)>=.5).length;if(k==='green')return L.filter(d=>(band(d).rec||0)>=67).length;return L.filter(d=>S.days[d]&&(S.days[d].q||{})[k]).length}
-function monthPts(ym){return monthDays(ym).reduce((s,d)=>s+(S.days[d]?dayXP(d):0),0)+Object.values(S.reports).filter(r=>r&&r.date&&r.date.slice(0,7)===ym).length*50}
+function monthPts(ym){return monthDays(ym).reduce((s,d)=>s+(S.days[d]?dayXP(d):0),0)+repTotal(ym)}
 function monthState(ym){const p=(C().months||{})[ym];if(!p)return null;const pts=monthPts(ym),tgt=Math.round((+p.pts||0)*Math.pow(.9,+p.shield||0));const ch=(p.ch||[]).map(c=>({...c,n:Math.max(1,(+c.n||1)-2*(+p.shrink||0)),have:chCount(c.k,ym)}));return{p,pts,tgt,ch,done:pts>=tgt&&ch.every(c=>c.have>=c.n)}}
 function monthBonusTotal(){let s=0;for(const ym in (C().months||{})){const m=monthState(ym);if(m&&m.done)s+=(+m.p.bonus||500)}return s}
 function suggestMonth(ym){const pv=prevYm(ym),lp=monthPts(pv),pp=(C().months||{})[pv],days=monthDays(ym).length;
@@ -626,7 +632,7 @@ function earned(){
  if(count('nj')>=7)e.add('j7');if(count('read')>=10)e.add('r10');if(count('phone')>=7)e.add('p7');
  if(count('devit')>=10)e.add('d10');if(count('urmi')>=10)e.add('u10');if(count('gym')>=10)e.add('g10');
  if(count('protein')>=7)e.add('pr7');if(dv.filter(v=>(v.food||[]).length>=3).length>=14)e.add('f14');
- if(Object.keys(S.reports).length)e.add('rep1');
+ if(repsSorted().length)e.add('rep1');
  if(Object.keys(S.band).filter(d=>(S.band[d].rec||0)>=67).length>=3)e.add('green3');
  if(count('clean')>=7)e.add('clean7');
  if(Object.keys(C().months||{}).some(ym=>(monthState(ym)||{}).done))e.add('month1');
@@ -672,7 +678,7 @@ async function shrink(file,max){
 async function askAI(task,file,text){
  if(!CONN.url)throw new Error('Connect your Google Sheet first (Me › Connection).');
  if(!navigator.onLine)throw new Error('Photos need internet. Add it by hand for now.');
- const im=file?await shrink(file):{};
+ const im=file?await shrink(file,task==='report'?1200:1000):{};
  const busy=m=>/\b(503|429|500)\b|UNAVAILABLE|high demand|overloaded|RESOURCE_EXHAUSTED|quota/i.test(m);
  for(let i=0;i<3;i++){
   try{const j=await api(null,{key:CONN.key,action:'ai',task,image:im.data,mime:im.mime,text});return j.data}
@@ -871,9 +877,9 @@ function renderBody(){
  $('markers').innerHTML=ids.map(k=>{const m=MK[k],l=lat[k]||latest(k);if(!l)return '';const lo=l.lo??m.lo,hi=l.hi??m.hi;const s=lo!=null&&l.v<lo?'low':hi!=null&&l.v>hi?'high':(lo!=null||hi!=null)?'ok':null;const se=series(k).slice(-12),mx=Math.max(...se.map(x=>x.v))||1,mn=Math.min(...se.map(x=>x.v));
   return '<div class="mk"><b>'+esc(m.n)+(s?'<span class="pill" style="background:'+SC[s]+'">'+s+'</span>':'')+'</b><span class="v">'+l.v+' '+esc(m.u)+'</span><small>'+(lo!=null||hi!=null?'Usual range '+(lo??'')+(lo!=null&&hi!=null?'–':hi!=null?'under ':'+ ')+(hi??'')+' '+esc(m.u)+' · ':'')+fmtD(l.date,{day:'numeric',month:'short',year:'numeric'})+'</small>'+(se.length>1?'<div class="spark">'+se.map(x=>'<i title="'+x.d+': '+x.v+'" style="height:'+(mx===mn?60:20+80*(x.v-mn)/(mx-mn))+'%"></i>').join('')+'</div>':'')+'</div>'}).join('');
  const rs=repsSorted().reverse();
- $('rhist').innerHTML=rs.length?rs.map(r=>'<div class="fi"><span class="t">'+esc(r.title||({inbody:'InBody',blood:'Blood test',other:'Report'})[r.type]||'Report')+'<small>'+esc(fmtD(r.date,{day:'numeric',month:'short',year:'numeric'}))+' · '+Object.keys(r.v||{}).length+' values'+(r.lab?' · '+esc(r.lab):'')+'</small></span><button class="del" data-rdel="'+esc(r.id)+'" aria-label="Delete report">×</button></div>').join(''):'<p class="lbl" style="margin:6px 0 0">No reports yet. Add your latest InBody first: it sets your calorie and protein targets.</p>';
+ $('rhist').innerHTML=rs.length?rs.map(r=>'<div class="fi" data-rop="'+esc(r.id)+'" style="cursor:pointer"><span class="t">'+esc(r.title||({inbody:'InBody',blood:'Blood test',other:'Report'})[r.type]||'Report')+'<small>'+esc(fmtD(r.date,{day:'numeric',month:'short',year:'numeric'}))+' · '+Object.keys(r.v||{}).length+' values'+(r.lab?' · '+esc(r.lab):'')+'</small></span><button class="del" data-rdel="'+esc(r.id)+'" aria-label="Delete report">×</button></div>').join(''):'<p class="lbl" style="margin:6px 0 0">No reports yet. Add your latest InBody first: it sets your calorie and protein targets.</p>';
 }
-$('rhist').addEventListener('click',e=>{const id=e.target.dataset.rdel;if(!id)return;if(!confirmBox('Delete this report?'))return;delete S.reports[id];M.dr=M.dr.filter(k=>k!==id);saveLocal();renderBody();header()});
+$('rhist').addEventListener('click',e=>{const op=e.target.closest('[data-rop]');if(op&&!e.target.dataset.rdel){reportInsight(op.dataset.rop);return}const id=e.target.dataset.rdel;if(!id)return;if(!confirmBox('Delete this report?'))return;S.reports[id]={...S.reports[id],del:true};markRep(id);renderBody();header()});
 function confirmBox(t){return window.confirm?confirm(t):true}
 function reportSheet(pre){
  const type=pre?.type||'inbody';let tp=type;
@@ -887,8 +893,13 @@ function reportSheet(pre){
  o.querySelector('#rs-a').onclick=()=>{
   const v={};for(const i of o.querySelectorAll('[data-k]')){const x=num(i.value);if(x!=null)v[i.dataset.k]=x}
   if(!Object.keys(v).length){toast('Enter at least one value');return}
-  const id='r'+Date.now();S.reports[id]={id,type:tp,date:o.querySelector('#rs-d').value||today(),lab:o.querySelector('#rs-l').value,v,rng:pre?.rng||{},extra:pre?.extra||[],title:pre?.title||''};
-  markRep(id);o.remove();confetti(120);tone([523,659,784],.15);toast('Report saved! +50 points');renderBody();header();celebrate();
+  const date=o.querySelector('#rs-d').value||today(),same=repsSorted().find(r=>r.type===tp&&r.date===date);
+  if(same&&JSON.stringify(Object.entries(same.v||{}).sort())===JSON.stringify(Object.entries(v).sort())){o.remove();toast('This report is already saved. No extra points for the same report.');reportInsight(same.id);return}
+  const prevIds=new Set(Object.keys(repPts()).filter(k=>repPts()[k]>0));
+  const id=same?same.id:'r'+Date.now();S.reports[id]={id,type:tp,date,lab:o.querySelector('#rs-l').value,v,rng:pre?.rng||{},extra:pre?.extra||[],title:pre?.title||''};
+  markRep(id);o.remove();const got=repPts()[id]||0;
+  if(got&&!prevIds.has(id)){confetti(120);tone([523,659,784],.15)}
+  renderBody();header();celebrate();reportInsight(id,same?'updated':got&&!prevIds.has(id)?got:0);
  };
 }
 $('addrep').onclick=()=>reportSheet();
@@ -1026,7 +1037,7 @@ function renderShop(){
  const owned=SHOP.filter(i=>i.cat==='look'&&(c.owned||{})[i.id]),lk=c.look||{};
  $('looks').innerHTML='<h2>🎨 My looks</h2>'+(owned.length?['theme','title','marker'].map(kd=>{const os=owned.filter(i=>i.eff===kd);if(!os.length)return '';return '<p class="lbl" style="margin:10px 0 4px">'+({theme:'Theme',title:'Title',marker:'Map marker'})[kd]+'</p><div class="seg">'+'<button data-look="'+kd+':" aria-pressed="'+(!lk[kd])+'">Default</button>'+os.map(i=>'<button data-look="'+kd+':'+i.id+'" aria-pressed="'+(lk[kd]===i.id)+'">'+i.ic+' '+esc(i.n.replace(/^(Title|Map marker): /,'').replace(/ theme$/,''))+'</button>').join('')+'</div>'}).join(''):'<p class="lbl" style="margin:6px 0 0">Buy a theme, title or map marker in Looks to change how your app looks.</p>');
  const hs=[...(c.claims||[])].reverse().slice(0,15);
- $('hist').innerHTML='<h2>🧾 History</h2>'+(hs.length?hs.map(k=>'<div class="fi"><span class="t">'+esc((itemOf(k.rid)||{}).ic||'⭐')+' '+esc(k.n)+'<small>'+esc(fmtD(ds(new Date(k.at)),{day:'numeric',month:'short'}))+' · '+fmt(k.cost)+' points'+(k.kind==='box'?' · won '+fmt(k.won||0):'')+'</small></span>'+(k.kind==='claim'?'<button class="del" data-unclaim="'+esc(k.id)+'" aria-label="Undo">↺</button>':'')+'</div>').join(''):'<p class="lbl" style="margin:6px 0 0">Nothing yet. Your first reward is waiting.</p>');
+ $('hist').innerHTML='<h2>🧾 History</h2>'+(hs.length?hs.map(k=>'<div class="fi"><span class="t">'+esc((itemOf(k.rid)||{}).ic||'⭐')+' '+esc(k.n)+'<small>'+esc(fmtD(ds(new Date(k.at)),{day:'numeric',month:'short'}))+' · '+fmt(k.cost)+' points'+(k.kind==='box'?' · won '+fmt(k.won||0):'')+'</small></span>'+(k.kind==='claim'&&(itemOf(k.rid)||{}).eff!=='cheat'?'<button class="del" data-unclaim="'+esc(k.id)+'" aria-label="Undo">↺</button>':'')+'</div>').join(''):'<p class="lbl" style="margin:6px 0 0">Nothing yet. Your first reward is waiting.</p>');
 }
 $('p-shop').addEventListener('click',e=>{
  const t=e.target.closest('[data-cat],[data-buy],[data-use],[data-look],[data-unclaim]');if(!t)return;const d=t.dataset;
@@ -1130,6 +1141,7 @@ function goalSetup(tpl){
  const needData=T.metric!=='manual'&&T.metric!=='streak'&&now==null;
  const o=sheet('<div class="bigic">'+T.ic+'</div><h2 style="text-align:center">'+esc(T.n)+'</h2>'+(now!=null&&T.metric!=='manual'?'<p style="text-align:center">You are at <b>'+now+(T.unit==='%'?'%':' '+T.unit)+'</b> now.</p>':'')+(needData?'<p class="lbl" style="text-align:center">'+(T.metric.startsWith('ex:')?'Log your bench press in the Train tab once so I know where you start.':'Add an InBody report in the Body tab first so I know where you start.')+'</p>':'')+f+'<div class="row" style="margin-top:12px"><button class="btn pink" id="gs-go" style="flex:1"'+(needData?' disabled':'')+'>Start this goal</button><button class="btn alt" data-close>Cancel</button></div>');
  o.querySelector('#gs-go').onclick=()=>{
+  if(tpl==='custom'&&goalsAll().filter(g=>g.tpl==='custom').length>=2){toast('Max 2 own goals at a time. Finish one first.');return}
   const opt={};if(T.metric==='manual'){opt.name=o.querySelector('#gs-n').value.trim()||T.n;opt.names=[...o.querySelectorAll('.gs-m')].map(i=>i.value.trim());if(!opt.names.filter(Boolean).length){toast('Add at least one milestone');return}}
   if(o.querySelector('#gs-t')){opt.target=num(o.querySelector('#gs-t').value);if(opt.target==null)return}
   const g=buildGoal(tpl,opt);if(!g.ms.length){toast('You are already past this goal. Pick a bigger target!');return}
@@ -1190,6 +1202,28 @@ function milestoneParty(g,i){
  o.addEventListener('click',e=>{if(e.target===o||e.target.tagName==='BUTTON')o.remove()});document.body.appendChild(o);
 }
 
+/* ================= REPORT INSIGHT (built-in brain, no AI needed) ================= */
+const BETTER={weight:-1,pbf:-1,fatmass:-1,visceral:-1,waist:-1,smm:1,bmr:1,hdl:1,vitd:1,b12:1,hb:1,ferritin:1,fbs:-1,ppbs:-1,hba1c:-1,chol:-1,ldl:-1,tg:-1,uric:-1,sgpt:-1,crp:-1,creat:-1,bp_sys:-1,bp_dia:-1};
+function reportInsight(id,pts){
+ const r=S.reports[id];if(!r)return;const all=repsSorted(),i=all.findIndex(x=>x.id===id),prev=all.slice(0,i).reverse().find(x=>x.type===r.type),t=targets(),goal=C().prof.goal;
+ const rows=[],flags=[];
+ for(const [k,val] of Object.entries(r.v||{})){const m=MK[k];if(!m)continue;const lo=(r.rng||{})[k]?.[0]??m.lo,hi=(r.rng||{})[k]?.[1]??m.hi;
+  if(prev&&(prev.v||{})[k]!=null){const d=r1(val-prev.v[k]);let dir=BETTER[k]||0;if(k==='weight'&&goal==='gain')dir=1;
+   const good=d===0?null:dir?Math.sign(d)===dir:null;rows.push('<div class="ri"><span>'+esc(m.n)+'</span><b>'+prev.v[k]+' → '+val+' '+esc(m.u)+'</b><i style="color:'+(good==null?'var(--mute)':good?'var(--g)':'var(--r)')+'">'+(d>0?'▲ +':d<0?'▼ ':'= ')+(d||'')+'</i></div>')}
+  if((lo!=null&&val<lo)||(hi!=null&&val>hi))flags.push('<li><b>'+esc(m.n)+' '+val+' '+esc(m.u)+'</b> ('+(val<lo?'below':'above')+' '+(lo??'')+(lo!=null&&hi!=null?'–':'')+(hi??'')+'). '+esc(m.tip||'Ask your doctor about this one.')+'</li>')}
+ const wins=rows.filter(x=>x.includes('var(--g)')).length,loss=rows.filter(x=>x.includes('var(--r)')).length;
+ let head=prev?(wins>loss?'Moving the right way 💪':wins===loss?'Mixed result. Keep going.':'A tough check. Reset and push.'):'First report of this kind: this is your starting line.';
+ if(prev&&r.type==='inbody'){const days=Math.round((pd(r.date)-pd(prev.date))/864e5);head+=' ('+days+' days since '+fmtD(prev.date,{day:'numeric',month:'short'})+')'}
+ const gl=goalsAll().map(g=>{const k=goalCalc(g);return '<li>'+esc((k.T.ic||'')+' '+g.n)+': '+k.done+' of '+(g.ms||[]).length+' milestones'+(k.next?', next '+esc(mLbl(k.T,k.next)):'')+(k.eta?', about '+esc(k.eta.d.toLocaleDateString('en-IN',{month:'short',year:'numeric'})):'')+'</li>'}).join('');
+ const why=pts==='updated'?'Updated the report from that day.':pts>0?'+'+pts+' points':r.type==='other'?'Quick checks give +10 once a day.':'Points for '+(r.type==='blood'?'blood tests':'InBody')+' come once a week, so repeats don\'t count.';
+ sheet('<h2>What this report says</h2><p class="lbl" style="margin:2px 0 8px">'+esc(fmtD(r.date,{day:'numeric',month:'short',year:'numeric'}))+' · '+esc(why)+'</p><p style="font-weight:800;margin:0 0 8px">'+esc(head)+'</p>'+
+  (rows.length?'<h3 style="margin:8px 0 2px">Changes</h3>'+rows.join(''):'')+
+  (flags.length?'<h3 style="margin:14px 0 2px">Needs attention</h3><ul class="rl">'+flags.join('')+'</ul>':'<p style="margin:12px 0 0">✅ Everything in this report is inside the usual range.</p>')+
+  (r.type==='inbody'?'<h3 style="margin:14px 0 2px">Your new daily targets</h3><p style="margin:4px 0">'+t.kcal+' kcal · protein '+t.prot+' g · carbs '+t.carbs+' g · fat '+t.fat+' g</p>':'')+
+  (gl?'<h3 style="margin:14px 0 2px">Your goals</h3><ul class="rl">'+gl+'</ul>':(r.type==='inbody'?'<p class="lbl">Tip: start a Big goal (like Visible abs) above to turn this into a plan.</p>':''))+
+  '<p class="lbl">General guidance, not medical advice. Talk to your doctor about anything marked above.</p><button class="btn alt" data-close style="width:100%">Got it</button>');
+}
+
 /* ================= MAGIC LINK & QR ================= */
 function magicLink(){const b=btoa(unescape(encodeURIComponent(JSON.stringify({u:CONN.url,k:CONN.key})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return location.origin+location.pathname+'#c='+b}
 function loadQR(){return window.qrcode?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='qr.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
@@ -1209,7 +1243,7 @@ $('c-magic').onclick=async()=>{
 
 /* ================= tabs & boot ================= */
 const TABS={today:renderToday,food:renderFood,train:renderTrain,body:renderBody,shop:renderShop,me:renderMe};
-function render(){_xp=null;header();TABS[tab]();syncUI()}
+function render(){_xp=null;_rp=null;header();TABS[tab]();syncUI()}
 function go(t){tab=t;for(const b of document.querySelectorAll('.bnav button'))b.setAttribute('aria-selected',b.dataset.tab===t);for(const k in TABS)$('p-'+k).hidden=k!==t;$('mapsvg').style.display=t==='today'?'':'none';render();scrollTo({top:0})}
 for(const b of document.querySelectorAll('.bnav button'))b.onclick=()=>go(b.dataset.tab);
 $('prev').onclick=()=>{cur=add(cur,-1);render()};

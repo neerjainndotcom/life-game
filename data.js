@@ -248,10 +248,10 @@ window.LG_SHOP = [
 ['p_perfect80','power','🌟','Perfect-day helper',600,'perfect80','Today counts as a Perfect day at 80% of quests (+25 bonus).',3],
 ['p_mshield','power','🛡️','Month shield',1000,'mshield','Lower this month\'s points target by 10%.',3],
 ['p_mshrink','power','✂️','Challenge trimmer',900,'mshrink','Every monthly challenge needs 2 fewer days this month.',4],
-['p_spin','power','🎡','Lucky spin',100,'box:0:300','Spin for 0 to 300 points.',1],
-['p_box','power','🎁','Mystery box',250,'box:50:600','Win 50 to 600 points. Feeling lucky?',1],
-['p_goldbox','power','🏆','Golden mystery box',700,'box:200:1800','Win 200 to 1,800 points.',3],
-['p_diamond','power','💎','Diamond box',2000,'box:500:5000','Win 500 to 5,000 points.',6],
+['p_spin','power','🎡','Lucky spin',100,'box:0:180','Spin for 0 to 180 points. Pure luck.',1],
+['p_box','power','🎁','Mystery box',250,'box:30:420','Win 30 to 420 points. Feeling lucky?',1],
+['p_goldbox','power','🏆','Golden mystery box',700,'box:100:1200','Win 100 to 1,200 points.',3],
+['p_diamond','power','💎','Diamond box',2000,'box:300:3500','Win 300 to 3,500 points.',6],
 // ---------- FOOD TREATS (15): buying one also turns on a Cheat meal pass for today ----------
 ['f_pizza','food','🍕','Pizza night',600,'cheat','Order your favourite veg pizza. Cheat pass on for today.',2],
 ['f_pavbhaji','food','🍛','Pav bhaji treat',500,'cheat','Butter pav bhaji, guilt-free. Cheat pass on for today.',1],
@@ -353,6 +353,6 @@ window.LG_GOALS = [
   phases:[{to:0,n:'The plan',t:['Train each muscle twice a week, progressive overload.','Protein 1.8–2 g per kg.','Sleep 7.5 h+.']}]},
  {id:'disc',ic:'🧘',n:'90-day discipline run',metric:'streak',dir:1,unit:'days',steps:[7,14,21,30,45,60,75,90],pts:[200,300,400,500,600,700,800,3000],
   phases:[{to:0,n:'The plan',t:['Do at least half your quests every day.','Use a Streak freeze only for real sick or travel days.','Same wake time every day.']}]},
- {id:'custom',ic:'✨',n:'My own goal (any result)',metric:'manual',pts_each:300,final:1000,
+ {id:'custom',ic:'✨',n:'My own goal (any result)',metric:'manual',pts_each:100,final:300,
   phases:[{to:0,n:'The plan',t:['Break the result into 4–8 milestones.','Tick each milestone when you reach it.']}]}
 ];
