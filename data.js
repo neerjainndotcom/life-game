@@ -165,7 +165,12 @@ window.LG_EX = {
  M:{n:'Mobility (10 min)',list:[
   ['hip','Hip openers','2 min',0,''],['thor','Thoracic rotations','10 each side',0,''],
   ['band','Band pull-aparts','2 × 15',0,''],['ham','Hamstring stretch','1 min each leg',0,''],
-  ['calfs','Calf stretch','1 min each leg',0,''],['breath','Slow breathing (4 in, 6 out)','2 min',0,'']]}
+  ['calfs','Calf stretch','1 min each leg',0,''],['breath','Slow breathing (4 in, 6 out)','2 min',0,'']]},
+ K:{n:'Core finisher (abs goal, 8 min)',list:[
+  ['hlr','Hanging knee raise','3 × 10–15',0,'No swinging. Curl the hips up.'],
+  ['crunch','Cable or band crunch','3 × 12–15',1,'Round the spine, don\'t pull with the arms.'],
+  ['deadbug','Dead bug','3 × 10 each side',0,'Lower back pressed to the floor.'],
+  ['sideplank','Side plank','2 × 30 s each side',0,'Hips high.']]}
 };
 
 window.LG_MARKERS = [
@@ -195,4 +200,159 @@ window.LG_MARKERS = [
 ['sgpt','SGPT / ALT (liver)','U/L',null,45,'Liver','Often linked to belly fat and sugar; discuss with your doctor.'],
 ['ferritin','Ferritin (iron)','ng/mL',30,400,'Blood','Discuss with your doctor.'],
 ['crp','CRP (inflammation)','mg/L',null,3,'Blood','Discuss with your doctor; sleep and recovery help.']
+];
+
+/* Food health: every food is green (healthy pick, +2 points), yellow (fine in moderation) or red (treat / junk).
+   Anything not listed here is green. Unknown foods (photo, your own) are guessed from their name. */
+window.LG_HEALTH = {
+ red: ['Puri','Naan','Sev / namkeen','Chivda','Fafda','Cola','Sugarcane juice','Fresh lime soda (sweet)','Cold coffee',
+  'Samosa','Kachori','Vada pav','Pav bhaji','Pani puri','Dabeli','Veg pizza','Veg burger','White sauce pasta','Maggi','French fries',
+  'Gulab jamun','Rasgulla','Jalebi','Kaju katli','Besan ladoo','Shrikhand','Kheer','Ice cream','Milk chocolate','Grilled cheese sandwich','Cornflakes with milk'],
+ yellow: ['Roti with ghee','Plain paratha','Aloo paratha','Paneer paratha','Jeera rice','Veg pulao','Veg biryani','Steamed rice','Dal makhani',
+  'Aloo sabzi','Sev tameta','Undhiyu','Paneer butter masala','Masala dosa','White bread','Veg sandwich','Full cream milk','Sweet lassi',
+  'Cashews','Tea with milk and sugar','Coffee with milk and sugar','Bhel puri','Dark chocolate','Mango','Grapes','Dates','Ghee','Oil','Butter','Pickle','Papad (roasted)','Muesli with milk','Curd rice','Gujarati dal (sweet-sour)','Dal dhokli']
+};
+window.LG_HEALTH_GUESS = {
+ red: /samosa|kachori|pakod|bhaji|vada|puri|jalebi|gulab|ladoo|laddu|barfi|halwa|cake|pastry|biscuit|cookie|chocolate|ice ?cream|pizza|burger|fries|chips|namkeen|sev\b|farsan|fafda|cola|soda|soft drink|maggi|noodle|manchurian|pasta|mithai|sweet|dessert|kulfi|gola|frankie|cheese/i,
+ yellow: /paratha|naan|kulcha|biryani|pulao|fried rice|butter|ghee|makhani|malai|cream|lassi|sugar|bread|sandwich|dosa|tea|chai|coffee|juice|rice/i
+};
+
+/* Store: 100 items. [id, category, icon, name, points, effect, what it does, level needed, extra]
+   Categories: power (game power-ups, go to your bag), food (treat + cheat pass today), me, family, gear, big, look (app themes, titles, markers).
+   Effects: cheat, cheatday, freeze, weekend, second, double, boost, triple, food2, skip, skip:<quest>, plite, redgym, perfect80, mshield, mshrink, box:min:max, theme, title, marker. */
+window.LG_SHOP = [
+// ---------- POWER-UPS (30) ----------
+['p_cheat','power','🍕','Cheat meal pass',400,'cheat','Today\'s treats don\'t break Clean eating. Eat it, enjoy it, no guilt.',1],
+['p_cheatday','power','🎉','Full cheat day',1200,'cheatday','Clean eating and Calories on target both count as done today (log 3 meals).',4],
+['p_freeze','power','🧊','Streak freeze',500,'freeze','Today counts as a streak day even if you miss quests. For sick or travel days.',1],
+['p_weekend','power','🏖️','Weekend freeze',900,'weekend','Today and tomorrow both count as streak days.',3],
+['p_second','power','⏪','Second chance',800,'second','Save one missed day from the last 7 days and rebuild your streak.',2],
+['p_boost','power','🔥','Points boost +50%',400,'boost','Earn 1.5× points today.',1],
+['p_double','power','⚡','Double points day',700,'double','Every point you earn today counts twice.',2],
+['p_triple','power','🚀','Triple points day',1800,'triple','Earn 3× points today. Save it for your best day.',6],
+['p_food2','power','🥗','Healthy food frenzy',300,'food2','Healthy picks give +4 each today (up to +40).',1],
+['p_skip','power','🎟️','Skip pass (any quest)',350,'skip','Mark any one quest as done today. Points and streak included.',1],
+['p_sleepin','power','😴','Sleep-in pass',300,'skip:wake','Wake-up quest counts as done. Sleep in guilt-free.',1],
+['p_rest','power','🛋️','Rest day pass',300,'skip:gym','Training counts as done today. Rest is training too.',1],
+['p_latedinner','power','🌙','Late dinner pass',250,'skip:dinner','Dinner-by-7 counts as done (wedding, party, late meeting).',1],
+['p_latecall','power','📞','Late call pass',250,'skip:calls','One urgent late work call is allowed tonight.',2],
+['p_overtime','power','🏢','Big order day pass',300,'skip:close','8 pm office close counts as done today.',2],
+['p_chai','power','☕','Extra chai pass',150,'skip:caf','Evening tea or coffee is fine today.',1],
+['p_phone','power','📱','Phone night pass',200,'skip:phone','Phone can stay in the bedroom tonight.',1],
+['p_noread','power','📖','Reading break',150,'skip:read','Reading quest counts as done tonight.',1],
+['p_nojournal','power','✍️','Journal break',200,'skip:nj','Night journal counts as done tonight.',2],
+['p_water','power','💧','Hydration pass',100,'skip:water','Water quest counts as done today.',1],
+['p_steps','power','🐢','Lazy steps pass',200,'skip:steps','Steps quest counts as done today.',4],
+['p_plite','power','🥛','Protein lite',200,'plite','Protein quest ticks at 75% of your target today.',1],
+['p_redgym','power','🦾','Red-day override',300,'redgym','Do your normal gym plan even on a red recovery day.',3],
+['p_perfect80','power','🌟','Perfect-day helper',600,'perfect80','Today counts as a Perfect day at 80% of quests (+25 bonus).',3],
+['p_mshield','power','🛡️','Month shield',1000,'mshield','Lower this month\'s points target by 10%.',3],
+['p_mshrink','power','✂️','Challenge trimmer',900,'mshrink','Every monthly challenge needs 2 fewer days this month.',4],
+['p_spin','power','🎡','Lucky spin',100,'box:0:300','Spin for 0 to 300 points.',1],
+['p_box','power','🎁','Mystery box',250,'box:50:600','Win 50 to 600 points. Feeling lucky?',1],
+['p_goldbox','power','🏆','Golden mystery box',700,'box:200:1800','Win 200 to 1,800 points.',3],
+['p_diamond','power','💎','Diamond box',2000,'box:500:5000','Win 500 to 5,000 points.',6],
+// ---------- FOOD TREATS (15): buying one also turns on a Cheat meal pass for today ----------
+['f_pizza','food','🍕','Pizza night',600,'cheat','Order your favourite veg pizza. Cheat pass on for today.',2],
+['f_pavbhaji','food','🍛','Pav bhaji treat',500,'cheat','Butter pav bhaji, guilt-free. Cheat pass on for today.',1],
+['f_locho','food','🥘','Surati locho breakfast',350,'cheat','Hot locho with sev and chutney.',1],
+['f_ghari','food','🥮','Surati ghari',400,'cheat','One ghari from your favourite shop.',2],
+['f_chaat','food','🥙','Street chaat evening',350,'cheat','Pani puri, bhel, dabeli: your pick.',1],
+['f_icecream','food','🍨','Ice cream outing',300,'cheat','A scoop (or two) of your favourite.',1],
+['f_mithai','food','🍬','Favourite mithai',300,'cheat','Kaju katli, gulab jamun or jalebi.',1],
+['f_burger','food','🍔','Burger and fries',500,'cheat','A proper burger meal.',2],
+['f_dessert','food','🍰','Café dessert',400,'cheat','Cake, brownie or waffle at a café.',2],
+['f_dosa','food','🥞','Masala dosa outing',350,'cheat','Crispy masala dosa with all the chutneys.',1],
+['f_undhiyu','food','🫕','Undhiyu-puri feast',600,'cheat','A full Gujarati feast.',2],
+['f_shake','food','🥤','Thick shake or cold coffee',200,'cheat','The big one, with ice cream.',1],
+['f_bakery','food','🧁','Bakery treat',250,'cheat','Puff, pastry or cookies.',1],
+['f_chocolate','food','🍫','Chocolate bar',150,'cheat','Your favourite chocolate.',1],
+['f_buffet','food','🍽️','Buffet dinner',1200,'cheat','All-you-can-eat. Enjoy every dish.',4],
+// ---------- ME TIME (15) ----------
+['m_series','me','📺','2 hours of series, guilt-free',400,'','Binge your show. No work thoughts.',1],
+['m_game','me','🎮','1 hour of games or phone fun',250,'','Pure fun time.',1],
+['m_nap','me','🛏️','Afternoon nap',300,'','Sleep after lunch on a weekend, no guilt.',1],
+['m_drive','me','🚗','Long drive, music on',400,'','Just you, the road and your playlist.',1],
+['m_cafe','me','📕','Café time alone with a book',500,'','Two quiet hours with coffee and a book.',2],
+['m_haircut','me','💇','Premium haircut and grooming',700,'','Look sharp.',2],
+['m_tennis','me','🎾','Extra tennis session with coach',800,'','A focused session to level up your game.',2],
+['m_movie','me','🎬','Movie in theatre',900,'','The new release, best seats.',2],
+['m_book','me','📚','New book of my choice',1000,'','Any book you want.',2],
+['m_shirt','me','👕','New shirt or T-shirt',1500,'','Something you will love wearing.',3],
+['m_hobby','me','🎨','Try a new hobby class',1500,'','Music, art, cooking: something new.',3],
+['m_halfday','me','🌤️','Half day off work',2000,'','Leave at 2 pm and do whatever you like.',4],
+['m_massage','me','💆','Full-body massage or spa',2500,'','Total recovery for body and mind.',4],
+['m_concert','me','🎤','Concert or live show ticket',3000,'','Live music or comedy night.',5],
+['m_shoes','me','👟','New sneakers',5000,'','A pair you have been eyeing.',6],
+// ---------- FAMILY (15) ----------
+['fa_icecream','family','🍦','Family ice-cream walk',400,'cheat','Evening walk with Urmi and Devit, ice cream included.',1],
+['fa_park','family','🎠','Park and play day with Devit',600,'','His choice of games, your full attention.',1],
+['fa_boardgame','family','🎲','Board game night',500,'','Phones away, games out.',1],
+['fa_toycar','family','🏎️','New toy car for Devit',800,'','A new racer for his collection.',2],
+['fa_picnic','family','🧺','Family picnic',1000,'','Food, mat, sunshine.',2],
+['fa_devitday','family','🦁','Outing with Devit (zoo, fun zone)',1200,'','A big day out, just the two of you.',3],
+['fa_movie','family','🍿','Movie night with Urmi',1500,'','Her pick of the movie.',2],
+['fa_parents','family','👨‍👩‍👦','Dinner with parents, my treat',2000,'','Take Mom and Dad out.',3],
+['fa_gift','family','💐','Surprise gift for Urmi',2000,'','Flowers and something she will love.',3],
+['fa_dinner','family','🕯️','Dinner date with Urmi',2500,'','Your favourite place, no phones.',3],
+['fa_track','family','🏁','Racing track set for Devit',2500,'','Build it together.',4],
+['fa_urmiday','family','💝','A full day planned for Urmi',3000,'','You plan everything, she relaxes.',5],
+['fa_photo','family','📸','Family photo shoot',3500,'','Memories for the wall.',5],
+['fa_staycation','family','🏨','Family staycation',8000,'','A night at a good hotel with a pool.',8],
+['fa_trip','family','🏞️','Family weekend trip',12000,'','Two days away together.',9],
+// ---------- GEAR (10) ----------
+['g_grip','gear','🎾','New tennis grip and balls',800,'','Fresh grip, fresh balls.',2],
+['g_journal','gear','📒','New journal and a good pen',700,'','For your next Life Book.',2],
+['g_bottle','gear','🍶','Premium water bottle',800,'','Makes the water quest easier.',2],
+['g_gymwear','gear','🩳','Gym wear set',2500,'','Look good, train better.',4],
+['g_protein','gear','🥛','Protein powder refill',3500,'','Fuel for your protein target.',4],
+['g_strap','gear','⌚','New band strap',3000,'','A fresh strap for your band.',5],
+['g_bag','gear','🎒','Tennis kit bag',4000,'','Carry everything in style.',5],
+['g_desk','gear','💡','Office desk upgrade',4000,'','A better chair, lamp or organiser.',6],
+['g_earbuds','gear','🎧','New earbuds',6000,'','For the gym and the drive.',6],
+['g_racket','gear','🏸','New tennis racket',9000,'','The racket you have wanted.',8],
+// ---------- BIG GOALS (5) ----------
+['b_wish','big','🌠','Big wishlist item',25000,'','The thing you have been saving for.',10],
+['b_getaway','big','🏔️','Getaway for Urmi and me',20000,'','Just the two of you, 2 nights.',10],
+['b_watch','big','⌚','A premium watch',30000,'','A reward that lasts.',12],
+['b_phone','big','📱','New phone',35000,'','Upgrade time.',13],
+['b_europe','big','✈️','Extra shopping money for Europe',40000,'','Spend freely in Switzerland and Italy.',14],
+// ---------- LOOKS (10): change the app ----------
+['l_ocean','look','🌊','Ocean theme',800,'theme','Blue route and sky.',1,{route:'#1c7ed6',sea:'light-dark(#d0ebff,#0b2a40)'}],
+['l_forest','look','🌲','Forest theme',800,'theme','Green route and calm greens.',1,{route:'#2b8a3e',sea:'light-dark(#d3f9d8,#0f2f18)'}],
+['l_sunset','look','🌅','Sunset theme',1000,'theme','Warm orange glow.',2,{route:'#e8590c',sea:'light-dark(#ffe8cc,#3a1f08)'}],
+['l_royal','look','👑','Royal purple theme',1500,'theme','Purple and regal.',4,{route:'#7048e8',sea:'light-dark(#e5dbff,#1f1440)'}],
+['l_gold','look','🏆','Gold champion theme',3000,'theme','For true champions.',7,{route:'#c99400',sea:'light-dark(#fff3bf,#332600)'}],
+['l_ceo','look','🧑‍💼','Title: The Disciplined CEO',1200,'title','Shows under Life Game instead of your level title.',3,'The Disciplined CEO'],
+['l_dad','look','🦸','Title: Super Dad',800,'title','Shows under Life Game.',2,'Super Dad'],
+['l_beast','look','💪','Title: Morning Beast',800,'title','Shows under Life Game.',2,'Morning Beast'],
+['l_rocket','look','🚀','Map marker: Rocket',500,'marker','Your marker on the map becomes a rocket.',1,'🚀'],
+['l_ball','look','🎾','Map marker: Tennis ball',500,'marker','Your marker on the map becomes a tennis ball.',1,'🎾']
+];
+
+
+/* Big goals: end results with a full plan. Each milestone gives points when your data shows it.
+   metric: pbf / weight / waist (lower is better), smm (higher), ex:<exercise id> (best kg), streak (best days), count:<quest id> (total ticks), manual.
+   Body-fat numbers are InBody-style estimates. Visible abs for most men show around 10–14%. */
+window.LG_GOALS = [
+ {id:'abs',ic:'🔥',n:'Visible abs (six-pack)',metric:'pbf',dir:-1,unit:'%',
+  steps:[30,28,26,24,22,20,18,16,14,12.5],pts:[300,300,400,400,500,500,600,700,800,3000],
+  rate:0.8,core:1,
+  phases:[
+   {to:26,n:'Phase 1 · Foundation',t:['Protein target every day (1.6 g per kg).','3 gym days + tennis, 8,000 steps.','Calorie deficit about 400–500 kcal. Expect 0.7–1% body fat a month.','Sleep 7 h+: fat loss stalls on short sleep.']},
+   {to:20,n:'Phase 2 · Cut',t:['Add 2.5 kg whenever you hit 15 reps (progressive overload).','10,000 steps on non-tennis days.','Core finisher after every gym day.','One cheat meal a week, not a cheat day.']},
+   {to:15,n:'Phase 3 · Lean',t:['Protein up to 1.8–2 g per kg to protect muscle.','Every 8–10 weeks, a 1-week diet break at maintenance.','Weekly progress photo, same light, same time.','Treats max once a week.']},
+   {to:0,n:'Phase 4 · Abs reveal',t:['Track every meal, stay on target 6 days a week.','Keep lifting heavy: muscle makes abs show.','Low salt and plenty of water the last week before a photo.','Celebrate: you earned it.']}]},
+ {id:'fat',ic:'🎯',n:'Body fat to my target',metric:'pbf',dir:-1,unit:'%',auto:'tpbf',rate:0.8,pts_each:400,final:1500,
+  phases:[{to:0,n:'The plan',t:['Protein target daily, 3 gym days + tennis.','Calorie deficit 400–500 kcal.','8,000+ steps, 7 h+ sleep.']}]},
+ {id:'weight',ic:'⚖️',n:'Reach my goal weight',metric:'weight',dir:-1,unit:'kg',stepsize:2,rate:2,pts_each:300,final:1500,
+  phases:[{to:0,n:'The plan',t:['Calorie target daily, weigh once a week, same time.','Protein high to keep muscle.','Walk daily.']}]},
+ {id:'bench',ic:'🏋️',n:'Bench press my body weight',metric:'ex:bench',dir:1,unit:'kg',stepsize:10,pts_each:400,final:2000,
+  phases:[{to:0,n:'The plan',t:['Push day every Tuesday, never skip.','Add 2.5 kg when you hit 15 reps.','Eat your protein target.']}]},
+ {id:'muscle',ic:'💪',n:'Build muscle (skeletal muscle up)',metric:'smm',dir:1,unit:'kg',stepsize:1,rate:0.4,pts_each:500,final:2000,
+  phases:[{to:0,n:'The plan',t:['Train each muscle twice a week, progressive overload.','Protein 1.8–2 g per kg.','Sleep 7.5 h+.']}]},
+ {id:'disc',ic:'🧘',n:'90-day discipline run',metric:'streak',dir:1,unit:'days',steps:[7,14,21,30,45,60,75,90],pts:[200,300,400,500,600,700,800,3000],
+  phases:[{to:0,n:'The plan',t:['Do at least half your quests every day.','Use a Streak freeze only for real sick or travel days.','Same wake time every day.']}]},
+ {id:'custom',ic:'✨',n:'My own goal (any result)',metric:'manual',pts_each:300,final:1000,
+  phases:[{to:0,n:'The plan',t:['Break the result into 4–8 milestones.','Tick each milestone when you reach it.']}]}
 ];
