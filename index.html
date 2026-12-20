@@ -296,6 +296,8 @@ section{animation:fade .3s ease}
   <label><span class="lbl">Game key (same as GAME_KEY)</span><input class="inp" id="c-key" type="password" autocomplete="off"></label>
   <div class="row" style="margin-top:10px"><button class="btn" id="c-save">Save and sync</button></div>
   <p class="lbl" id="c-msg"></p>
+  <div class="magic"><b>📲 Connect another phone or laptop</b><p class="lbl" style="margin:4px 0 8px">No typing needed. Scan the QR code with the other phone's camera, or send yourself the magic link (WhatsApp › Message yourself). It contains your game key, so keep it private.</p>
+  <div class="row" style="gap:8px"><button class="btn pink" id="c-qr" style="flex:1">Show QR code</button><button class="btn alt" id="c-magic" style="flex:1">Send magic link</button></div></div>
   <div class="row" style="margin-top:10px"><button class="btn alt" id="bk-dl">Download backup</button><button class="btn alt" id="bk-up">Restore from file</button></div>
   <p class="lbl" id="bk-msg"></p>
  </details></div>
@@ -390,6 +392,8 @@ section{animation:fade .3s ease}
 .pstep .t{flex:1}.pstep small{display:block;color:var(--mute);font-size:13px;font-weight:700}.pstep .pp{color:var(--brown)}.pstep input{width:24px;height:24px;accent-color:var(--g)}
 .pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pgrid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px}.pgrid small{font-size:11px;color:var(--mute)}
 .bnav button{font-size:11px}
+.magic{background:var(--land);border:1.5px dashed var(--route);border-radius:14px;padding:12px;margin:12px 0}
+.qrbox{background:#fff;border-radius:14px;padding:10px;max-width:300px;margin:10px auto}.qrbox svg{display:block;width:100%;height:auto}
 </style>
 <canvas id="fx" aria-hidden="true"></canvas>
 <input type="file" id="file" accept="image/*" hidden>
@@ -1183,6 +1187,23 @@ function milestoneParty(g,i){
  o.addEventListener('click',e=>{if(e.target===o||e.target.tagName==='BUTTON')o.remove()});document.body.appendChild(o);
 }
 
+/* ================= MAGIC LINK & QR ================= */
+function magicLink(){const b=btoa(unescape(encodeURIComponent(JSON.stringify({u:CONN.url,k:CONN.key})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return location.origin+location.pathname+'#c='+b}
+function loadQR(){return window.qrcode?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='qr.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+$('c-qr').onclick=async()=>{
+ if(!CONN.url||!CONN.key){toast('Fill the link and game key, then Save and sync first');return}
+ try{await loadQR()}catch(e){toast('QR needs internet once');return}
+ const q=qrcode(0,'M');q.addData(magicLink());q.make();
+ sheet('<h2 style="text-align:center">Scan with your phone camera</h2><div class="qrbox">'+q.createSvgTag({cellSize:5,margin:3,scalable:true})+'</div><p class="lbl" style="text-align:center">Open the link it shows in Chrome. The app connects by itself. Then menu ⋮ › Add to Home screen.</p><button class="btn alt" data-close style="width:100%">Done</button>');
+};
+$('c-magic').onclick=async()=>{
+ if(!CONN.url||!CONN.key){toast('Fill the link and game key, then Save and sync first');return}
+ const l=magicLink();
+ try{if(navigator.share){await navigator.share({title:'Life Game magic link',text:'My Life Game magic link (private). Open it to connect:',url:l});return}}catch(e){if(e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(l);toast('Magic link copied. Paste it in WhatsApp › Message yourself')}
+ catch(e){const o=sheet('<h2>Your magic link</h2><textarea class="inp" readonly style="min-height:120px;font-size:13px">'+esc(l)+'</textarea><p class="lbl">Select it, copy, and save it somewhere private.</p><button class="btn alt" data-close style="width:100%">Done</button>');o.querySelector('textarea').select()}
+};
+
 /* ================= tabs & boot ================= */
 const TABS={today:renderToday,food:renderFood,train:renderTrain,body:renderBody,shop:renderShop,me:renderMe};
 function render(){_xp=null;header();TABS[tab]();syncUI()}
@@ -1193,6 +1214,7 @@ $('next').onclick=()=>{if(cur<today()){cur=add(cur,1);render()}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(cur===add(today(),-1))cur=today();pull();render()});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 autoQuests(today());
+(function(){const m=location.hash.match(/^#c=([A-Za-z0-9_-]+)/);if(!m)return;try{let b=m[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';const o=JSON.parse(decodeURIComponent(escape(atob(b))));if(o.u&&o.k&&/^https:\/\/script\.google(usercontent)?\.com\//.test(o.u)){CONN={url:o.u,key:o.k};lsSet('lgx3_conn',CONN);setTimeout(()=>{toast('Connected to your Google Sheet ✓');confetti(90)},900)}}catch(e){}history.replaceState(null,'',location.pathname)})();
 go('today');celebrate();pull();
 }
 </script>
