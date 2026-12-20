@@ -901,9 +901,9 @@ const VERIFY=['wake','steps','t_bed'];
 function bandOn(){for(let i=0;i<4;i++){const b=S.band[add(today(),-i)];if(b&&(b.rec!=null||b.slp!=null))return true}return false}
 const stepGoal=()=>tune().steps?10000:8000;
 function vStatus(id,d){const b=band(d),nb=S.band[add(d,1)]||{};
- if(id==='wake')return b.wakeM!=null?'WHOOP: woke at '+tlbl(b.wakeM):'WHOOP checks your wake time';
+ if(id==='wake'){const lim=mins(dayCfg().wake)+grace();return b.wakeM!=null?'WHOOP: woke at '+tlbl(b.wakeM)+(b.wakeM>lim?' · needed by '+tlbl(lim):' ✓'):'WHOOP checks your wake time'}
  if(id==='steps')return b.steps!=null?'WHOOP: '+fmt(b.steps)+' steps':b.str!=null?'WHOOP strain '+b.str+' (needs 10+)':'WHOOP checks your activity';
- if(id==='t_bed')return nb.bedM!=null?'WHOOP: in bed at '+tlbl(nb.bedM):'WHOOP confirms tomorrow morning';return ''}
+ if(id==='t_bed'){const lim=mins(dayCfg().bed)+grace(),bm=nb.bedM!=null&&nb.bedM<720?nb.bedM+1440:nb.bedM;return nb.bedM!=null?'WHOOP: in bed at '+tlbl(nb.bedM)+(bm>lim?' · needed by '+tlbl(lim):' ✓'):'WHOOP confirms tomorrow morning'}return ''}
 function autoQuests(d){
  const v=dayObj(d),t=targets(),e=eaten(d),meals=new Set((v.food||[]).map(f=>f.m));
  const its=v.food||[],three=['b','l','d'].every(m=>meals.has(m)),cheat=pwOn(d,'cheat')||pwOn(d,'cheatday');
