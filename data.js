@@ -358,3 +358,42 @@ window.LG_GOALS = [
  {id:'custom',ic:'✨',n:'My own goal (any result)',metric:'manual',pts_each:100,final:300,
   phases:[{to:0,n:'The plan',t:['Break the result into 4–8 milestones.','Tick each milestone when you reach it.']}]}
 ];
+
+/* Meal ideas (built-in brain). Each: [name, [[food from the list, servings], ...]] — high protein, pure veg, home style. */
+window.LG_MEALS = {
+ b:[
+  ['Besan chilla + curd',[['Besan chilla',2],['Curd / dahi',1]]],
+  ['Moong dal chilla + Greek yogurt',[['Moong dal chilla',2],['Greek yogurt (plain)',1]]],
+  ['Paneer bhurji + 2 phulka',[['Paneer bhurji',1],['Phulka / roti (no ghee)',2]]],
+  ['Oats with milk + protein shake',[['Oats with milk',1],['Plant protein (TrueBasics)',1]]],
+  ['Idli sambar + curd',[['Idli',3],['Sambar',1],['Curd / dahi',1]]],
+  ['Poha + sprouts + chaas',[['Poha',1],['Sprouts salad',1],['Chaas / buttermilk',1]]],
+  ['Paneer sandwich + fruit',[['Paneer sandwich',1],['Apple',1]]],
+  ['Handvo + curd',[['Handvo',1],['Curd / dahi',1]]],
+  ['Dhokla + protein shake',[['Dhokla / khaman',1],['Plant protein (TrueBasics)',1]]]],
+ l:[
+  ['Dal, sabzi, 2 roti, salad, curd',[['Toor dal',1],['Mixed veg sabzi',1],['Phulka / roti (no ghee)',2],['Salad (cucumber, tomato, onion)',1],['Curd / dahi',1]]],
+  ['Rajma + 1 bowl rice + salad',[['Rajma',1],['Steamed rice',1],['Salad (cucumber, tomato, onion)',1]]],
+  ['Chole + 2 roti + salad',[['Chole',1],['Phulka / roti (no ghee)',2],['Salad (cucumber, tomato, onion)',1]]],
+  ['Palak paneer + 2 roti + dal',[['Palak paneer',1],['Phulka / roti (no ghee)',2],['Moong dal',1]]],
+  ['Soya curry + 2 roti + salad',[['Soya chunk curry',1],['Phulka / roti (no ghee)',2],['Salad (cucumber, tomato, onion)',1]]],
+  ['Masoor dal + bhindi + 2 roti + chaas',[['Masoor dal',1],['Bhindi sabzi',1],['Phulka / roti (no ghee)',2],['Chaas / buttermilk',1]]],
+  ['Matar paneer + 2 roti + salad',[['Matar paneer',1],['Phulka / roti (no ghee)',2],['Salad (cucumber, tomato, onion)',1]]],
+  ['Gujarati thali (light)',[['Gujarati dal (sweet-sour)',1],['Lauki / tinda sabzi',1],['Phulka / roti (no ghee)',2],['Steamed rice',0.5],['Chaas / buttermilk',1]]]],
+ s:[
+  ['Roasted chana + chaas',[['Roasted chana',1],['Chaas / buttermilk',1]]],
+  ['Greek yogurt + apple',[['Greek yogurt (plain)',1],['Apple',1]]],
+  ['Protein shake + banana',[['Plant protein (TrueBasics)',1],['Banana',1]]],
+  ['Sprouts salad',[['Sprouts salad',1]]],
+  ['Makhana + almonds',[['Roasted makhana',1],['Almonds',1]]],
+  ['Guava + roasted chana',[['Guava',1],['Roasted chana',1]]],
+  ['Papaya + Greek yogurt',[['Papaya',1],['Greek yogurt (plain)',1]]]],
+ d:[
+  ['Moong dal khichdi + curd',[['Moong dal khichdi',1],['Curd / dahi',1]]],
+  ['Paneer tikka + salad',[['Paneer tikka',1],['Salad (cucumber, tomato, onion)',1]]],
+  ['Tofu stir fry + 1 roti',[['Tofu stir fry',1],['Phulka / roti (no ghee)',1]]],
+  ['Dal + sabzi + 1 roti',[['Moong dal',1],['Lauki / tinda sabzi',1],['Phulka / roti (no ghee)',1]]],
+  ['Low-fat paneer + sabzi + 1 roti',[['Low-fat paneer',1],['Mixed veg sabzi',1],['Phulka / roti (no ghee)',1]]],
+  ['Soya curry + salad',[['Soya chunk curry',1],['Salad (cucumber, tomato, onion)',1]]],
+  ['Sambar + 2 idli + sprouts',[['Sambar',1],['Idli',2],['Sprouts salad',1]]]]
+};
