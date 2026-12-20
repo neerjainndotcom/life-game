@@ -1063,7 +1063,9 @@ const isGym=p=>!['T','W','M','K'].includes(p);
 const planName=k=>{const c=(C().plans||{})[k];return c?c.n:PLANS[k]||k};
 const slug=n=>'x_'+String(n).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40);
 function exNames(){const m={};const addL=l=>(l||[]).forEach(x=>{if(!m[x[0]])m[x[0]]=x[1]});for(const k in LG_EX)addL(LG_EX[k].list);for(const k in (C().plans||{}))addL(C().plans[k].list);for(const d in S.days)addL(((S.days[d].wo||{}).add));return m}
-function woDone(d){const pl0=planFor(d),wk=band(d).wk||'';if(pl0.p==='T'&&/tennis|squash|badminton|padel/i.test(wk))return true;if(isGym(pl0.p)&&/weight|strength|functional|lift|gym|crossfit|hiit/i.test(wk))return true;if(pl0.p==='W'&&/walk|hik/i.test(wk))return true;const w=(S.days[d]||{}).wo;if(!w)return false;if(w.tennis||w.walk)return true;const pl=planFor(d),list=(EX(pl.p).list||[]).concat(w.add||[]);const n=list.filter(x=>(w.ex||{})[x[0]]&&w.ex[x[0]].d).length;return list.length>0&&n>=Math.ceil(list.length/2)}
+function sports(d){const out=[],re=/([a-z_\-]+) (\d+) min/gi;let m;const wk=band(d).wk||'';while((m=re.exec(wk)))out.push({s:m[1].toLowerCase().replace(/_msk$/,''),m:+m[2]});return out}
+function whoopTrain(d){const sp=sports(d),sum={};for(const x of sp)sum[x.s]=(sum[x.s]||0)+x.m;const real=Object.entries(sum).filter(([s,m])=>!/walk|breath|relax|sauna|steam|ice|activity|other/.test(s)&&m>=20).sort((a,b)=>b[1]-a[1]);const walk=Object.entries(sum).filter(([s])=>/walk|hik/.test(s)).reduce((t,[,m])=>t+m,0);return{real,walk}}
+function woDone(d){const pl0=planFor(d),wt=whoopTrain(d);if(wt.real.length)return true;if((pl0.p==='W'||pl0.red)&&wt.walk>=20)return true;const w=(S.days[d]||{}).wo;if(!w)return false;if(w.tennis||w.walk)return true;const pl=planFor(d),list=(EX(pl.p).list||[]).concat(w.add||[]);const n=list.filter(x=>(w.ex||{})[x[0]]&&w.ex[x[0]].d).length;return list.length>0&&n>=Math.ceil(list.length/2)}
 function renderTrain(){
  const pl=planFor(cur),b=band(cur),c=bandC(b.rec),w=(S.days[cur]||{}).wo||{};
  $('trchip').textContent=pl.red?'Recovery day':isGym(pl.p)?planName(pl.p):PLANS[pl.p]||'Mobility';
@@ -1566,7 +1568,7 @@ function tlItems(d){
  for(const q of active(d)){if(AUTO_HIDE.includes(q.id))continue;const [k,off]=QT[q.id]||[q.b==='m'?'wake':q.b==='n'?'close':'office',q.b==='m'?30:q.b==='n'?50:120];
   const vf=VERIFY.includes(q.id)&&bandOn();out.push({kind:'q',id:q.id,t:mins(dc[k])+off,ic:QE[q.id]||'⭐',n:q.n,sub:vf?'🔒 '+vStatus(q.id,d)+(q.id!=='steps'?' · tap to change time':''):q.t||'',x:q.x,done:!!(v.q||{})[q.id],bonus:!!q.w,area:areaOf(q.id),lock:vf})}
  const pl=planFor(d),tn=pl.p==='T',gy=isGym(pl.p)&&!pl.red;
- out.push({kind:'train',id:'train',t:mins(dc.train),ic:tn?'🎾':gy?'🏋️':pl.red?'🧘':'🚶',n:tn?'Tennis':gy?'Gym: '+planName(pl.p):pl.red?'Recovery: mobility + easy walk':'30-min walk',sub:gy?'Tap to open your workout':'WHOOP ticks it for you, or tap',x:25,done:!!(v.q||{}).gym,area:'health'});
+ out.push({kind:'train',id:'train',t:mins(dc.train),ic:tn?'🎾':gy?'🏋️':pl.red?'🧘':'🚶',n:tn?'Tennis':gy?'Gym: '+planName(pl.p):pl.red?'Recovery: mobility + easy walk':'30-min walk',sub:(()=>{const wt=whoopTrain(d);if(wt.real.length)return 'WHOOP: '+wt.real.map(([s,m])=>s.replace(/[_-]/g,' ')+' '+m+' min').join(' + ')+' ✓';if(wt.walk)return 'WHOOP: walking '+wt.walk+' min'+(wt.walk>=20&&(pl.p==='W'||pl.red)?' ✓':'');return gy?'WHOOP ticks it when you train · tap to log exercises':'WHOOP ticks it for you, or tap'})(),x:25,done:!!(v.q||{}).gym,area:'health'});
  for(const [m,n,k,off,ic] of [['b','Breakfast','train',100,'🥣'],['l','Lunch','lunch',0,'🍛'],['s','Snack','snack',0,'🍎'],['d','Dinner','dinner',-5,'🥗']]){
   const its=(v.food||[]).filter(f=>f.m===m);out.push({kind:'meal',id:'meal_'+m,m,t:mins(dc[k])+off,ic,n,sub:its.length?its.map(f=>f.n.split(' (')[0]).slice(0,3).join(', '):'Tap for meal ideas',x:0,done:its.length>0,area:'health'})}
  return out.sort((a,b)=>a.t-b.t);
