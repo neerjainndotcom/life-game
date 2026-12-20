@@ -910,6 +910,7 @@ function autoQuests(d){
   if(bd.wakeM!=null)want.wake=bd.wakeM<=mins(dc.wake)+30;
   if(bd.steps!=null)want.steps=bd.steps>=stepGoal();else if(bd.str!=null)want.steps=bd.str>=10;
   if(nb.bedM!=null){const bm=nb.bedM<720?nb.bedM+1440:nb.bedM;want.t_bed=bm<=mins(dc.bed)+15}}
+ want.g_inbody=repsSorted().some(r=>r.type==='inbody'&&r.date===d);want.g_photo=((S.cfg||{}).photos||[]).some(p=>p.kind==='progress'&&p.date===d);
  for(const k in (v.pass||{}))if(k in want||VERIFY.includes(k))want[k]=true;
  let ch=false,newly=[];
  for(const k in want){if(!!(v.q||{})[k]!==want[k]){v.q={...(v.q||{}),[k]:want[k]};const at={...(v.at||{})};if(want[k]){if(d===today())at[k]=Date.now();newly.push(k)}else delete at[k];v.at=at;ch=true}}
@@ -1107,6 +1108,7 @@ function reportSheet(pre){
   const id=same?same.id:'r'+Date.now();S.reports[id]={id,type:tp,date,lab:o.querySelector('#rs-l').value,v,rng:pre?.rng||{},extra:pre?.extra||[],title:pre?.title||''};
   markRep(id);o.remove();const got=repPts()[id]||0;
   if(got&&!prevIds.has(id)){confetti(120);tone([523,659,784],.15)}
+  try{autoQuests(date)}catch(e){}
   renderBody();header();celebrate();reportInsight(id,same?'updated':got&&!prevIds.has(id)?got:0);
  };
  return o;
@@ -1338,7 +1340,7 @@ const mLbl=(T,m)=>m.n||(T.metric==='pbf'?m.v+'% body fat':T.metric==='weight'?m.
 function renderGoalMini(){
  const g=goalsAll()[0],el=$('goalMini');if(!g){el.hidden=true;return}el.hidden=false;
  const k=goalCalc(g),tot=(g.ms||[]).length;
- el.innerHTML='<button class="gmini" data-gopen="'+esc(g.id)+'"><span class="gic">'+esc(k.T.ic||'🎯')+'</span><span class="t"><b>'+esc(g.n)+'</b><small>'+(k.next?'Next: '+esc(mLbl(k.T,k.next))+(k.now!=null&&k.T.metric!=='manual'?' · now '+k.now+(k.T.unit==='%'?'%':' '+k.T.unit):''):'Goal complete! 🏆')+(k.eta?' · about '+esc(k.eta.d.toLocaleDateString('en-IN',{month:'short',year:'numeric'})):'')+'</small><span class="gdots">'+(g.ms||[]).map(m=>'<i class="'+(msHit(k.gg,m)?'on':m===k.next?'nx':'')+'"></i>').join('')+'</span></span><span class="cnt">'+k.done+'/'+tot+'</span></button>';
+ el.innerHTML='<button class="gmini" data-gopen="'+esc(g.id)+'"><span class="gic">'+esc(k.T.ic||'🎯')+'</span><span class="t"><b>'+esc(g.n)+'</b><small>'+(k.next?'Next: '+esc(mLbl(k.T,k.next))+(k.now!=null&&k.T.metric!=='manual'?' · now '+k.now+(k.T.unit==='%'?'%':' '+k.T.unit):''):'Goal complete! 🏆')+(k.eta?' · about '+esc(k.eta.d.toLocaleDateString('en-IN',{month:'short',year:'numeric'})):'')+(k.ph?'<br>'+esc(k.ph.n):'')+'</small><span class="gdots">'+(g.ms||[]).map(m=>'<i class="'+(msHit(k.gg,m)?'on':m===k.next?'nx':'')+'"></i>').join('')+'</span></span><span class="cnt">'+k.done+'/'+tot+'</span></button>';
 }
 function renderGoals(){
  const gs=goalsAll();
@@ -1380,7 +1382,7 @@ async function goalSheet(id){
  fillPhotos(o);
  o.addEventListener('change',e=>{const i=e.target.dataset.mdone;if(i==null)return;editCfg(c=>c.big=c.big.map(x=>x.id!==id?x:{...x,ms:x.ms.map((m,j)=>j==i?{...m,done:e.target.checked}:m)}));header();celebrate();o.remove();goalSheet(id);render()});
  o.addEventListener('click',async e=>{
-  if(e.target.closest('[data-padd]')){const f=await pickFile();if(!f)return;await addPhoto(f,'progress',id);toast('📷 Progress photo saved');o.remove();goalSheet(id)}
+  if(e.target.closest('[data-padd]')){const f=await pickFile();if(!f)return;await addPhoto(f,'progress',id);autoQuests(today());toast('📷 Progress photo saved');o.remove();goalSheet(id);render()}
   else if(e.target.closest('[data-pfut]')){o.remove();futureMe(g)}
   else if(e.target.id==='gdel'){const c2=sheet('<h2>Delete this goal?</h2><p>Its milestone points go away too. Photos stay in your Drive.</p><div class="row"><button class="btn" id="gd-y" style="flex:1;background:var(--r)">Delete</button><button class="btn alt" data-close>Keep</button></div>');c2.querySelector('#gd-y').onclick=()=>{editCfg(c=>c.big=c.big.filter(x=>x.id!==id));c2.remove();o.remove();render()}}
  });
@@ -1497,6 +1499,13 @@ function tune(){
  if((ldl!=null&&ldl>130)||(tg!=null&&tg>150)){out.items.push({ic:'🫀',t:'Cholesterol: '+(ldl!=null?'LDL '+ldl:'')+(tg!=null?' TG '+tg:''),aim:'LDL under 130, TG under 150',why:'Fried food and sweets push these up. Fibre and walking bring them down.',did:'New quest: No fried food today (+10).'});Q_('t_fried','d','No fried food today',10)}
  if(hb!=null&&hb<13){out.items.push({ic:'🩸',t:'Haemoglobin '+hb,aim:'13 or more',why:'Low iron means low energy.',did:'Eat more iron: palak, rajma, chana, jaggery with lemon. Ask your doctor.'})}
  if(uric!=null&&uric>7){out.items.push({ic:'💧',t:'Uric acid '+uric,aim:'Under 7',why:'Water and fewer sugary drinks help.',did:'3 litres of water is a main quest.'})}
+ const ag=goalsAll().find(g=>['abs','fat','weight'].includes(g.tpl));
+ if(ag){const k=goalCalc(ag),first=(k.T.phases||[])[0];out.steps=true;if(!out.core.includes('kcal'))out.core.push('kcal');if(k.ph&&k.ph!==first&&!out.core.includes('clean'))out.core.push('clean');
+  const lastIn=repsSorted().filter(r=>r.type==='inbody').slice(-1)[0],due=!lastIn||(pd(today())-pd(lastIn.date))/864e5>=14;
+  if(due)out.quests.push({id:'g_inbody',b:'m',g:0,n:'InBody test due (every 2 weeks)',x:20,t:'Your goal milestones update from it',tuned:1,auto:1});
+  out.quests.push({id:'g_photo',b:'m',g:0,n:'Weekly progress photo',x:15,t:'Same light, same pose. Ticks when you add it',tuned:1,auto:1,sun:1,w:1});
+  out.items.unshift({ic:k.T.ic||'🎯',t:'Goal: '+ag.n+(k.ph?' · '+k.ph.n:''),aim:k.next?'Next milestone: '+mLbl(k.T,k.next)+(k.eta?' · about '+k.eta.d.toLocaleDateString('en-IN',{month:'short',year:'numeric'}):''):'Goal complete 🏆',why:k.ph?k.ph.t.join(' '):'',did:'Calories, protein, steps'+(out.core.includes('clean')?', clean eating':'')+' and InBody check-ins are set for this goal.'});
+  out.goal=ag.id}
  return _tn=out;
 }
 function renderImprove(){
@@ -1510,9 +1519,9 @@ const DAYDEF={wake:'05:00',train:'07:30',office:'10:30',lunch:'13:30',snack:'17:
 function dayCfg(){return Object.assign({},DAYDEF,(S.cfg||{}).day||{})}
 function mins(s){const [h,m]=String(s||'0:0').split(':').map(Number);return (h||0)*60+(m||0)}
 function tlbl(x){x=((x%1440)+1440)%1440;const d=new Date();d.setHours(Math.floor(x/60),x%60,0,0);return d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}).replace(':00','')}
-const QT={wake:['wake',0],mj:['wake',20],sun:['train',20],devit:['office',-60],top3:['office',30],caf:['lunch',30],water:['snack',60],steps:['dinner',75],close:['close',0],calls:['close',30],dinner:['dinner',0],devnight:['close',-1],urmi:['close',60],mtalk:['close',70],log:['close',90],nospend:['close',91],read:['bed',-40],nj:['bed',-25],phone:['bed',-10],t_bed:['bed',0],t_walk:['close',45],t_lunchwalk:['lunch',35],famday:['lunch',150],t_salt:['lunch',-5],t_fried:['lunch',-4]};
-const QE={wake:'⏰',mj:'📕',sun:'☀️',devit:'👦',top3:'🎯',caf:'☕',water:'💧',steps:'👟',close:'🗂️',calls:'📵',dinner:'🍽️',devnight:'🧸',urmi:'💑',mtalk:'💬',log:'💸',nospend:'🛍️',read:'📖',nj:'🌙',phone:'📱',t_bed:'😴',t_walk:'🚶',t_lunchwalk:'🚶',famday:'👨‍👩‍👦',t_salt:'🧂',t_fried:'🍟'};
-const AREA={health:['wake','sun','caf','water','steps','dinner','phone','gym','protein','food','clean','fruit','fibre','kcal','core','t_bed','t_walk','t_lunchwalk','t_salt','t_fried'],family:['devit','urmi','devnight','mtalk','famday'],money:['log','nospend'],business:['top3','close','calls'],mind:['mj','nj','read']};
+const QT={wake:['wake',0],mj:['wake',20],sun:['train',20],devit:['office',-60],top3:['office',30],caf:['lunch',30],water:['snack',60],steps:['dinner',75],close:['close',0],calls:['close',30],dinner:['dinner',0],devnight:['close',-1],urmi:['close',60],mtalk:['close',70],log:['close',90],nospend:['close',91],read:['bed',-40],nj:['bed',-25],phone:['bed',-10],t_bed:['bed',0],t_walk:['close',45],t_lunchwalk:['lunch',35],famday:['lunch',150],g_inbody:['wake',75],g_photo:['wake',70],t_salt:['lunch',-5],t_fried:['lunch',-4]};
+const QE={wake:'⏰',mj:'📕',sun:'☀️',devit:'👦',top3:'🎯',caf:'☕',water:'💧',steps:'👟',close:'🗂️',calls:'📵',dinner:'🍽️',devnight:'🧸',urmi:'💑',mtalk:'💬',log:'💸',nospend:'🛍️',read:'📖',nj:'🌙',phone:'📱',t_bed:'😴',t_walk:'🚶',t_lunchwalk:'🚶',famday:'👨‍👩‍👦',g_inbody:'📊',g_photo:'📸',t_salt:'🧂',t_fried:'🍟'};
+const AREA={health:['g_inbody','g_photo','wake','sun','caf','water','steps','dinner','phone','gym','protein','food','clean','fruit','fibre','kcal','core','t_bed','t_walk','t_lunchwalk','t_salt','t_fried'],family:['devit','urmi','devnight','mtalk','famday'],money:['log','nospend'],business:['top3','close','calls'],mind:['mj','nj','read']};
 const areaOf=id=>Object.keys(AREA).find(a=>AREA[a].includes(id))||'mind';
 const AC={health:'#10b981',family:'#f43f5e',money:'#f59e0b',business:'#3b82f6',mind:'#8b5cf6'};
 const AN={health:'💪 Health',family:'❤️ Family',money:'💰 Money',business:'🏢 Business',mind:'🧠 Mind'};
@@ -1558,6 +1567,8 @@ function flyPoints(el,n){if(!el||!n)return;const r=el.getBoundingClientRect(),tg
  setTimeout(()=>{f.remove();const b=$('xpt').querySelector('b');if(b){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}},760)}
 function burst(el,n){const r=el.getBoundingClientRect();confetti(Math.round((n||40)*.6),r.left+r.width/2,r.top+r.height/2)}
 function toggleQuest(id,el){
+ if(id==='g_inbody'){go('body');setTimeout(()=>$('addrep').click(),200);return}
+ if(id==='g_photo'){const g=tune().goal;if(g)goalSheet(g);return}
  if(VERIFY.includes(id)&&bandOn()&&!((S.days[cur]||{}).pass||{})[id]){toast('🔒 WHOOP marks this one by itself. '+vStatus(id,cur));return}
  const v=dayObj(cur),q=quests().find(x=>x.id===id);if(!q)return;const on=!(v.q||{})[id],before=doneRatio(cur);
  v.q={...(v.q||{}),[id]:on};const at={...(v.at||{})};if(on&&cur===today())at[id]=Date.now();else if(!on){delete at[id];if(v.pass&&v.pass[id]){const ps={...v.pass};delete ps[id];v.pass=ps}}v.at=at;markDay(cur);
