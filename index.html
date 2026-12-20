@@ -673,8 +673,11 @@ async function askAI(task,file,text){
  if(!CONN.url)throw new Error('Connect your Google Sheet first (Me › Connection).');
  if(!navigator.onLine)throw new Error('Photos need internet. Add it by hand for now.');
  const im=file?await shrink(file):{};
- const j=await api(null,{key:CONN.key,action:'ai',task,image:im.data,mime:im.mime,text});
- return j.data;
+ const busy=m=>/\b(503|429|500)\b|UNAVAILABLE|high demand|overloaded|RESOURCE_EXHAUSTED|quota/i.test(m);
+ for(let i=0;i<3;i++){
+  try{const j=await api(null,{key:CONN.key,action:'ai',task,image:im.data,mime:im.mime,text});return j.data}
+  catch(e){const m=String(e.message||e);if(!busy(m))throw e;if(i===2)throw new Error('Google\'s free AI is busy right now. Try again in a few minutes, or type the numbers by hand.');toast('Google AI is busy, trying again…');await new Promise(r=>setTimeout(r,4000*(i+1)))}
+ }
 }
 
 /* ================= TODAY ================= */
