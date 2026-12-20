@@ -11,6 +11,7 @@ window.LG_FOODS = [
 ['Bajra rotla','1 piece',60,180,5,32,4,5,'Roti & rice'],
 ['Jowar bhakri','1 piece',50,150,4.5,31,1.5,4.5,'Roti & rice'],
 ['Millet roti (multigrain atta)','1 piece',40,115,4,20,2,4,'Roti & rice'],
+['MillD protein roti','1 roti (about 33 g atta)',33,128,15.2,15,0.8,2.5,'Roti & rice'],
 ['High-protein roti (protein atta)','1 piece',40,115,7,16,2,4,'Roti & rice'],
 ['Ragi roti','1 piece',40,110,3,21,1.5,4,'Roti & rice'],
 ['Puri','1 piece',25,100,1.5,11,5.5,0.8,'Roti & rice'],

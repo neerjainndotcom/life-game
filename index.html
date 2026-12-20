@@ -994,7 +994,7 @@ function renderFoodScore(items){
   '<p class="lbl" style="margin:8px 0 4px">Every healthy pick +'+per+' (up to +'+per*10+' a day). Treats cost nothing, but they break Clean eating unless a cheat pass is on.</p>'+
   fq.map(q=>{const on=!!(v.q||{})[q.id];return '<div class="fq'+(on?' on':'')+'"><i>'+(on?'✓':'')+'</i><span>'+esc(q.n)+'</span><b>+'+q.x+'</b></div>'}).join('');
 }
-const FALIAS={'Plant protein (TrueBasics)':'true basics protein powder shake supplement','Whey protein':'protein powder shake supplement','Millet roti (multigrain atta)':'milled millet multigrain chapati','High-protein roti (protein atta)':'protein atta chapati milled millet','Phulka / roti (no ghee)':'chapati','Curd / dahi':'yogurt','Chaas / buttermilk':'lassi salted','Ragi roti':'nachni finger millet chapati'};
+const FALIAS={'MillD protein roti':'milld mill d milled high protein atta chapati','Plant protein (TrueBasics)':'true basics protein powder shake supplement','Whey protein':'protein powder shake supplement','Millet roti (multigrain atta)':'milled millet multigrain chapati','High-protein roti (protein atta)':'protein atta chapati millet','Phulka / roti (no ghee)':'chapati','Curd / dahi':'yogurt','Chaas / buttermilk':'lassi salted','Ragi roti':'nachni finger millet chapati'};
 function foodSheet(meal){
  let m=meal;
  const o=sheet('<h2>Add food</h2><div class="seg" id="fs-m">'+MEALS.map(([k,n])=>'<button data-m="'+k+'" aria-pressed="'+(k===m)+'">'+n+'</button>').join('')+'</div><input class="inp" id="fs-q" placeholder="Search: roti, dal, paneer, chai…" style="margin-top:10px" autocomplete="off"><div class="res" id="fs-r"></div><div class="row" style="margin-top:10px"><button class="btn alt" id="fs-t">✍️ Type it</button><button class="btn alt" id="fs-lb">🏷️ Label photo</button><button class="btn alt" id="fs-c">Create my own</button><button class="btn alt" data-close>Close</button></div>');
@@ -1647,7 +1647,8 @@ function mealIdeas(m,d){
  const W={b:.25,l:.32,s:.13,d:.3},left=['b','l','s','d'].filter(x=>!logged.has(x)||x===m),ws=left.reduce((s,x)=>s+W[x],0)||1;
  const pS=Math.max(10,t.prot-e.p)*W[m]/ws,kS=Math.max(150,t.kcal-e.kcal)*W[m]/ws,recent=new Set();
  for(let i=1;i<=2;i++)for(const f of ((S.days[add(d,-i)]||{}).food||[]))recent.add(f.n);
- return ((window.LG_MEALS||{})[m]||[]).map(([n,its])=>{let k=0,p=0,rep=0;const list=its.filter(([fn])=>F[fn]).map(([fn,sv])=>{const f=F[fn];k+=f.kcal*sv;p+=f.p*sv;if(recent.has(fn))rep++;return [f,sv]});
+ let myRoti=null;{let c=0;for(const dd in S.days)for(const f of (S.days[dd].food||[]))if(f.n==='MillD protein roti')c++;if(c>=1&&F['MillD protein roti'])myRoti='MillD protein roti'}
+ return ((window.LG_MEALS||{})[m]||[]).map(([n,its0])=>{const its=myRoti?its0.map(([fn,sv])=>fn==='Phulka / roti (no ghee)'?[myRoti,sv]:[fn,sv]):its0;if(myRoti&&its!==its0)n=n.replace(/roti/,'MillD roti');let k=0,p=0,rep=0;const list=its.filter(([fn])=>F[fn]).map(([fn,sv])=>{const f=F[fn];k+=f.kcal*sv;p+=f.p*sv;if(recent.has(fn))rep++;return [f,sv]});
   return{n,list,k:Math.round(k),p:Math.round(p),sc:Math.abs(p-pS)*1.4+Math.max(0,k-kS*1.15)/12+rep*5-(p/Math.max(1,k))*120}}).sort((a,b)=>a.sc-b.sc).slice(0,3);
 }
 function usuals(m){const c={};for(const d in S.days)for(const f of (S.days[d].food||[]))if(f.m===m){const n=f.n;c[n]=(c[n]||0)+1}const F=Object.fromEntries(allFoods().map(f=>[f.n,f]));return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([n])=>F[n]).filter(Boolean).slice(0,6)}
