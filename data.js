@@ -180,6 +180,8 @@ window.LG_MARKERS = [
 ['smm','Skeletal muscle','kg',null,null,'Body','Muscle grows with progressive strength training and enough protein.'],
 ['fatmass','Fat mass','kg',null,null,'Body',''],
 ['visceral','Visceral fat level','',1,9,'Body','Visceral fat responds well to daily walking, sleep and fewer sweets.'],
+['whr','Waist-hip ratio','',0.8,0.9,'Body','Waist-hip ratio drops with daily walking, core work and less belly fat.'],
+['ecw','ECW ratio','',0.36,0.39,'Body','A high ECW ratio can mean water retention or inflammation: less salt, more sleep.'],
 ['waist','Waist (navel)','in',null,null,'Body',''],
 ['bmr','BMR','kcal',null,null,'Body',''],
 ['bp_sys','Blood pressure (top)','mmHg',90,120,'Heart','Ask your doctor if it stays high. Less salt and daily walks help.'],
