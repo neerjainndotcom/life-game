@@ -303,6 +303,7 @@ section{animation:fade .3s ease}
   <p style="margin:6px 0">Your data lives on this phone and in your Google Sheet. Fill these once (from your Apps Script deployment) and every phone stays in sync.</p>
   <label><span class="lbl">Backend URL (Apps Script web app)</span><input class="inp" id="c-url" placeholder="https://script.google.com/macros/s/…/exec"></label>
   <label><span class="lbl">Game key (same as GAME_KEY)</span><input class="inp" id="c-key" type="password" autocomplete="off"></label>
+  <label><span class="lbl">Gemini key (for photos, faster: from aistudio.google.com/apikey)</span><input class="inp" id="c-gk" type="password" autocomplete="off" placeholder="AIza…"></label>
   <div class="row" style="margin-top:10px"><button class="btn" id="c-save">Save and sync</button></div>
   <p class="lbl" id="c-msg"></p>
   <div class="magic"><b>📲 Connect another phone or laptop</b><p class="lbl" style="margin:4px 0 8px">No typing needed. Scan the QR code with the other phone's camera, or send yourself the magic link (WhatsApp › Message yourself). It contains your game key, so keep it private.</p>
@@ -801,8 +802,29 @@ async function shrink(file,max){
  const k=Math.min(1,(max||1400)/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
  return{data:c.toDataURL('image/jpeg',.82).split(',')[1],mime:'image/jpeg'};
 }
+const AIP={
+ food:'You are a nutrition expert for Indian vegetarian food. Identify every food item in this photo (or text). Estimate the portion and its nutrition. The person is pure vegetarian (no eggs). Return only JSON: {"items":[{"name":string,"qty":string,"grams":number,"kcal":number,"protein":number,"carbs":number,"fat":number,"fibre":number,"health":"green"|"yellow"|"red"}],"note":string}. health: green = whole home-style food, high protein or fibre; yellow = fine in moderation; red = junk, fried snacks, sweets, sugary drinks, bakery.',
+ report:'You read medical and body-composition reports (blood tests, InBody, lipid profile, thyroid, vitamins), including screenshots of the InBody app. Extract every measured value. Return only JSON: {"date":"YYYY-MM-DD"|null,"lab":string|null,"type":"blood"|"inbody"|"other","values":[{"name":string,"value":number,"unit":string,"low":number|null,"high":number|null}]}. Use the reference range printed on the report for low/high.',
+ band:'This is a screenshot from a fitness tracker app (WHOOP, Fitbit, Garmin, Samsung Health, Oura, Amazfit, Apple Health or similar). Return only JSON: {"recovery":number|null,"sleep_hours":number|null,"strain":number|null,"steps":number|null,"hrv":number|null,"rhr":number|null,"calories":number|null}'};
+const GM=['gemini-flash-lite-latest','gemini-2.5-flash-lite','gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash'];
+async function gemDirect(task,im,text){
+ let last='';
+ for(const m of GM){
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),35000);
+  try{const parts=[{text:AIP[task]+(text?'\n\nUser note: '+text:'')}];if(im&&im.data)parts.push({inline_data:{mime_type:im.mime,data:im.data}});
+   const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':CONN.gk},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:.2}}),signal:ac.signal});
+   if([404,429,500,503].includes(r.status)){last=r.status===404?'model missing':'busy';continue}
+   if(!r.ok){const t=await r.text();throw new Error(r.status===400||r.status===403?'Gemini key problem. Check the key in Me › Connection.':'Gemini '+r.status+': '+t.slice(0,140))}
+   const j=await r.json(),t=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(p=>p.text||'').join('');
+   return JSON.parse(t.replace(/^\s*```(json)?/,'').replace(/```\s*$/,''));
+  }catch(e){if(e.name==='AbortError'){last='slow';continue}if(/Gemini/.test(e.message))throw e;last=e.message}
+  finally{clearTimeout(tm)}
+ }
+ throw new Error('Google\'s free AI is busy right now. Try again in a minute, or type it by hand.');
+}
 async function askAI(task,file,text){
- if(!CONN.url)throw new Error('Connect your Google Sheet first (Me › Connection).');
+ if(CONN.gk){if(!navigator.onLine)throw new Error('Photos need internet. Add it by hand for now.');const im=file?await shrink(file,task==='report'?1200:900):{};return gemDirect(task,im,text)}
+ if(!CONN.url)throw new Error('Add your Gemini key in Me › Connection to read photos.');
  if(!navigator.onLine)throw new Error('Photos need internet. Add it by hand for now.');
  const im=file?await shrink(file,task==='report'?1200:1000):{};
  const busy=m=>/\b(503|429|500)\b|UNAVAILABLE|high demand|overloaded|RESOURCE_EXHAUSTED|quota|too long/i.test(m);
@@ -832,7 +854,7 @@ function renderWhoop(){
  $('plan').innerHTML=planHTML(b,cur);$('plan').style.borderColor=c?BC[c]:'var(--mute)';
  const has=b.rec!=null||b.slp!=null;
  $('wact').innerHTML=(!has&&CONN.url?'<button class="big" id="shot">Read my band screenshot</button>':'')+'<div class="row" style="gap:14px">'+(has&&CONN.url?'<button class="lnk" id="shot2">Read a screenshot instead</button>':'')+(CONN.url?'<button class="lnk" id="refresh">Refresh from sheet</button>':'')+'</div>';
- for(const id of ['shot','shot2'])if($(id))$(id).onclick=()=>$('file').click();
+ for(const id of ['shot','shot2'])if($(id))$(id).onclick=()=>photoChoice('file');
  if($('refresh'))$('refresh').onclick=()=>{$('wmsg').textContent='Checking your sheet…';pull().then(()=>$('wmsg').textContent=lastErr?'Sync problem: '+lastErr:'Up to date.')};
  const m=(S.days[cur]||{}).bm||{};for(const k of ['rec','slp','str']){const e=$('i-'+k);if(document.activeElement!==e)e.value=m[k]??''}
 }
@@ -893,7 +915,7 @@ function renderFood(){
  const items=(S.days[cur]||{}).food||[];
  $('meals').innerHTML=MEALS.map(([m,n])=>{const its=items.map((x,i)=>({...x,i})).filter(x=>x.m===m);const k=its.reduce((s,x)=>s+x.kcal,0);
   return '<div class="card meal"><h3>'+n+'<span class="lbl">'+Math.round(k)+' kcal</span></h3>'+(its.length?its.map(x=>'<div class="fi"><span class="t">'+hdot(healthOf(x))+esc(x.n)+'<small>'+esc(x.q)+' · P '+r1(x.p)+' · C '+r1(x.c)+' · F '+r1(x.f)+'</small></span><b>'+Math.round(x.kcal)+'</b><button class="del" data-fdel="'+x.i+'" aria-label="Remove">×</button></div>').join(''):'<p class="lbl" style="margin:6px 0 0">Nothing yet.</p>')+'<button class="lnk" data-fadd="'+m+'">+ Add to '+n.toLowerCase()+'</button></div>'}).join('');
- $('photofood').disabled=!CONN.url;
+ $('photofood').disabled=!(CONN.url||CONN.gk);
  renderFoodScore(items);renderFoodBrain();
 }
 $('meals').addEventListener('click',e=>{
@@ -901,7 +923,12 @@ $('meals').addEventListener('click',e=>{
  const m=e.target.dataset.fadd;if(m)foodSheet(m);
 });
 $('addfood').onclick=()=>foodSheet(mealNow());
-$('photofood').onclick=()=>$('ffile').click();
+function photoChoice(target,pdf){
+ const o=sheet('<h2>Add a photo</h2><div class="row" style="gap:8px;margin-top:6px"><button class="btn pink" id="pc-cam" style="flex:1;min-height:64px;font-size:17px">📷 Camera</button><button class="btn alt" id="pc-gal" style="flex:1;min-height:64px;font-size:17px">🖼️ Gallery</button></div><button class="btn alt" data-close style="width:100%;margin-top:8px">Cancel</button>');
+ const mk=cam=>{const i=document.createElement('input');i.type='file';i.accept=pdf&&!cam?'image/*,application/pdf':'image/*';if(cam)i.setAttribute('capture','environment');i.onchange=()=>{const f=i.files[0];if(!f)return;const dt=new DataTransfer();dt.items.add(f);const t=$(target);t.files=dt.files;t.dispatchEvent(new Event('change'))};i.click();o.remove()};
+ o.querySelector('#pc-cam').onclick=()=>mk(1);o.querySelector('#pc-gal').onclick=()=>mk(0);
+}
+$('photofood').onclick=()=>photoChoice('ffile');
 function sheet(html){const o=document.createElement('div');o.className='sheet';o.innerHTML='<div>'+html+'</div>';o.addEventListener('click',e=>{if(e.target===o||e.target.dataset.close!=null)o.remove()});document.body.appendChild(o);return o}
 function addFood(item){item.h=healthOf(item);const v=dayObj(cur);const before=foodPts(cur);v.food=[...(v.food||[]),item];const rec=lsGet('lgx3_recent')||[];lsSet('lgx3_recent',[item.n,...rec.filter(n=>n!==item.n)].slice(0,12));markDay(cur);const nw=autoQuests(cur);
  const msg=[];if(foodPts(cur)>before)msg.push('Healthy pick +'+(foodPts(cur)-before));for(const k of nw){const q=quests().find(q=>q.id===k);if(q&&q.b==='f')msg.push(q.n.split(':')[0]+' +'+q.x)}
@@ -1037,7 +1064,7 @@ function reportSheet(pre){
  return o;
 }
 $('addrep').onclick=()=>reportSheet();
-$('photorep').onclick=()=>$('rfile').click();
+$('photorep').onclick=()=>photoChoice('rfile',1);
 $('rfile').addEventListener('change',async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;const msg=$('rmsg');msg.textContent='';
  const P0={type:'inbody',date:today(),v:{},rng:{},extra:[]},sh=reportSheet(P0),st=document.createElement('p');st.className='aiwait';st.textContent='🤖 Reading your photo… (10–40 s). You can type the numbers meanwhile.';sh.querySelector('h2').after(st);
@@ -1078,7 +1105,7 @@ function renderMe(){
  const e=earned();$('badges').innerHTML=BADGES.map(b=>'<div class="'+(e.has(b[0])?'':'off')+'">'+BI(b[3])+'<b>'+esc(b[1])+'</b><small>'+esc(b[2])+'</small></div>').join('');
  $('goals').innerHTML=(c.goals||[]).map((g,i)=>{const p=g.t>0?Math.min(100,Math.round(g.s/g.t*100)):0;return '<div class="mk"><b>'+esc(g.n)+'</b><span class="v">'+p+'%</span><div class="goalbar" style="grid-column:1/-1"><i style="width:'+p+'%"></i></div><small>'+(g.t>0?'₹'+(+g.s).toLocaleString('en-IN')+' of ₹'+(+g.t).toLocaleString('en-IN'):'Set a target below')+'</small><div class="row" style="grid-column:1/-1;gap:6px"><input class="inp" style="flex:1" type="number" inputmode="numeric" placeholder="Saved so far ₹" data-gs="'+i+'"><button class="btn alt" data-gu="'+i+'">Update</button></div></div>'}).join('');
  // settings
- $('c-url').value=CONN.url;$('c-key').value=CONN.key;
+ $('c-url').value=CONN.url;$('c-key').value=CONN.key;$('c-gk').value=CONN.gk||'';
  const p=c.prof;$('p-goal').value=p.goal;$('p-act').value=p.act;$('p-kcal').value=p.kcal??'';$('p-prot').value=p.prot??'';$('p-tpbf').value=p.tpbf??'';$('p-tdate').value=p.tdate||'';
  $('p-auto').textContent='Auto targets now: '+t.kcal+' kcal, protein '+t.prot+' g, carbs '+t.carbs+' g, fat '+t.fat+' g (from weight '+t.w+' kg and body fat '+t.pbf+'%; maintenance about '+t.tdee+' kcal).';
  $('sched').innerHTML=DAYN.map((n,i)=>'<label class="tg"><span>'+n+'</span><select class="inp" style="width:auto" data-sd="'+i+'">'+planOpts().map(([k,v])=>'<option value="'+k+'"'+(c.sched[i]===k?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>').join('');
@@ -1089,7 +1116,7 @@ function renderMe(){
  $('snd').checked=c.snd!==false;
 }
 $('goals').addEventListener('click',e=>{const i=e.target.dataset.gu;if(i==null)return;const v=num(document.querySelector('[data-gs="'+i+'"]').value);if(v==null)return;editCfg(c=>c.goals=c.goals.map((g,j)=>j==i?{...g,s:v}:g));renderMe();toast('Goal updated')});
-$('c-save').onclick=async()=>{CONN={url:$('c-url').value.trim(),key:$('c-key').value.trim()};lsSet('lgx3_conn',CONN);$('c-msg').textContent='Connecting…';await pull();$('c-msg').textContent=lastErr?'Problem: '+lastErr:'Connected. Band days in sheet: '+Object.keys(S.band).length+'. Photos with AI: '+(S.ai?'on':'off (add GEMINI_KEY in the script)')+'.';render()};
+$('c-save').onclick=async()=>{CONN={url:$('c-url').value.trim(),key:$('c-key').value.trim(),gk:$('c-gk').value.trim()};if(CONN.gk){$('c-msg').textContent='Testing Gemini…';try{await gemDirect('food',null,'1 roti');toast('Gemini works ✓ Photos are on')}catch(e){toast(e.message)}}lsSet('lgx3_conn',CONN);$('c-msg').textContent='Connecting…';await pull();$('c-msg').textContent=lastErr?'Problem: '+lastErr:'Connected. Band days in sheet: '+Object.keys(S.band).length+'. Photos with AI: '+(CONN.gk||S.ai?'on':'off (add your Gemini key above)')+'.';render()};
 for(const id of ['p-goal','p-act','p-kcal','p-prot','p-tpbf','p-tdate'])$(id).addEventListener('change',e=>{const k=id.slice(2);editCfg(c=>{c.prof={...c.prof,[k]:['kcal','prot','tpbf'].includes(k)?num(e.target.value):e.target.value}});renderMe()});
 $('sched').addEventListener('change',e=>{const i=e.target.dataset.sd;if(i==null)return;editCfg(c=>c.sched={...c.sched,[i]:e.target.value})});
 $('qset').addEventListener('change',e=>{const id=e.target.dataset.qo;if(!id)return;editCfg(c=>{c.off={...c.off};if(e.target.checked)delete c.off[id];else c.off[id]=true})});
@@ -1533,7 +1560,7 @@ function mealSheet(m){
   '<div class="row" style="gap:8px;margin-top:14px"><button class="btn alt" id="ms-sr" style="flex:1">🔍 Search</button><button class="btn alt" id="ms-ph" style="flex:1">📷 Photo</button></div><button class="btn alt" data-close style="width:100%;margin-top:8px">Close</button>');
  o.addEventListener('click',e=>{const a=e.target.closest('[data-ate]');if(a){const [mm,i]=a.dataset.ate.split(':');logIdea(mm,ideas[+i],a);o.remove();return}
   const u=e.target.closest('[data-us]');if(u){const f=us[+u.dataset.us];addFood({n:f.n,h:f.h,q:f.sv,m,kcal:f.kcal,p:f.p,c:f.c,f:f.f,fib:f.fib||0,t:Date.now()});burst(u,30);u.classList.add('on');renderTimeline()}});
- o.querySelector('#ms-sr').onclick=()=>{o.remove();foodSheet(m)};o.querySelector('#ms-ph').onclick=()=>{o.remove();$('ffile').click()};
+ o.querySelector('#ms-sr').onclick=()=>{o.remove();foodSheet(m)};o.querySelector('#ms-ph').onclick=()=>{o.remove();photoChoice('ffile')};
 }
 function nextSlot(){const logged=new Set(((S.days[cur]||{}).food||[]).map(f=>f.m)),dc=dayCfg(),nm=nowMin(),order=[['b',mins(dc.train)+100],['l',mins(dc.lunch)],['s',mins(dc.snack)],['d',mins(dc.dinner)]];const open_=order.filter(([m])=>!logged.has(m));return (open_.find(([,t])=>t>=nm-60)||open_[0]||[])[0]}
 function renderFoodBrain(){
@@ -1619,7 +1646,7 @@ async function exLibrary(onPick){
 $('trlist').addEventListener('click',e=>{const h=e.target.closest('[data-how]');if(h){e.preventDefault();howTo(h.dataset.how)}});
 
 /* ================= MAGIC LINK & QR ================= */
-function magicLink(){const b=btoa(unescape(encodeURIComponent(JSON.stringify({u:CONN.url,k:CONN.key})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return location.origin+location.pathname+'#c='+b}
+function magicLink(){const b=btoa(unescape(encodeURIComponent(JSON.stringify({u:CONN.url,k:CONN.key,g:CONN.gk||''})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return location.origin+location.pathname+'#c='+b}
 function loadQR(){return window.qrcode?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='qr.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 $('c-qr').onclick=async()=>{
  if(!CONN.url||!CONN.key){toast('Fill the link and game key, then Save and sync first');return}
@@ -1646,7 +1673,7 @@ $('next').onclick=()=>{if(cur<today()){cur=add(cur,1);render()}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(cur===add(today(),-1))cur=today();pull();render()});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 autoQuests(today());
-(function(){const m=location.hash.match(/^#c=([A-Za-z0-9_-]+)/);if(!m)return;try{let b=m[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';const o=JSON.parse(decodeURIComponent(escape(atob(b))));if(o.u&&o.k&&/^https:\/\/script\.google(usercontent)?\.com\//.test(o.u)){CONN={url:o.u,key:o.k};lsSet('lgx3_conn',CONN);setTimeout(()=>{toast('Connected to your Google Sheet ✓');confetti(90)},900)}}catch(e){}history.replaceState(null,'',location.pathname)})();
+(function(){const m=location.hash.match(/^#c=([A-Za-z0-9_-]+)/);if(!m)return;try{let b=m[1].replace(/-/g,'+').replace(/_/g,'/');while(b.length%4)b+='=';const o=JSON.parse(decodeURIComponent(escape(atob(b))));if(o.u&&o.k&&/^https:\/\/script\.google(usercontent)?\.com\//.test(o.u)){CONN={url:o.u,key:o.k,gk:o.g||''};lsSet('lgx3_conn',CONN);setTimeout(()=>{toast('Connected to your Google Sheet ✓');confetti(90)},900)}}catch(e){}history.replaceState(null,'',location.pathname)})();
 go('today');celebrate();pull();
 }
 </script>
