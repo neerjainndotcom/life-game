@@ -841,6 +841,7 @@ async function shrink(file,max){
  return{data:c.toDataURL('image/jpeg',.82).split(',')[1],mime:'image/jpeg'};
 }
 const AIP={
+ label:'This is a photo of a packaged food or supplement nutrition label (Indian FSSAI style, often per 100 g and per serving). Return only JSON for ONE serving: {"name":string (brand + product + flavour),"serving":string (e.g. "1 scoop (35 g)"),"grams":number,"kcal":number,"protein":number,"carbs":number,"fat":number,"fibre":number,"health":"green"|"yellow"|"red"}. If only per 100 g values and a serving size are printed, calculate per serving. If no serving size is printed, use 100 g.',
  food:'You are a nutrition expert for Indian vegetarian food. Identify every food item in this photo (or text). Estimate the portion and its nutrition. The person is pure vegetarian (no eggs). Return only JSON: {"items":[{"name":string,"qty":string,"grams":number,"kcal":number,"protein":number,"carbs":number,"fat":number,"fibre":number,"health":"green"|"yellow"|"red"}],"note":string}. health: green = whole home-style food, high protein or fibre; yellow = fine in moderation; red = junk, fried snacks, sweets, sugary drinks, bakery.',
  report:'You read medical and body-composition reports (blood tests, InBody, lipid profile, thyroid, vitamins), including screenshots of the InBody app. Extract every measured value. Return only JSON: {"date":"YYYY-MM-DD"|null,"lab":string|null,"type":"blood"|"inbody"|"other","values":[{"key":string|null,"name":string,"value":number,"unit":string,"low":number|null,"high":number|null}]}. Set key for these when present, else null: weight (body weight kg), smm (Skeletal Muscle Mass kg), fatmass (Body Fat Mass kg), pbf (Percent Body Fat %), visceral (Visceral Fat Level), bmr (Basal Metabolic Rate kcal), whr (Waist-Hip Ratio), ecw (ECW ratio), waist (waist inches), hb, fbs, ppbs, hba1c, chol, ldl, hdl, tg, vitd, b12, tsh, creat, uric, sgpt, ferritin, crp, bp_sys, bp_dia. For InBody always include Weight, Skeletal Muscle Mass, Body Fat Mass and Percent Body Fat. Do not use target, control or history values. Use the reference range printed on the report for low/high.',
  band:'This is a screenshot from a fitness tracker app (WHOOP, Fitbit, Garmin, Samsung Health, Oura, Amazfit, Apple Health or similar). Return only JSON: {"recovery":number|null,"sleep_hours":number|null,"strain":number|null,"steps":number|null,"hrv":number|null,"rhr":number|null,"calories":number|null}'};
@@ -861,7 +862,7 @@ async function gemDirect(task,im,text){
  throw new Error('Google\'s free AI is busy right now. Try again in a minute, or type it by hand.');
 }
 async function askAI(task,file,text){
- if(CONN.gk){if(!navigator.onLine)throw new Error('Photos need internet. Add it by hand for now.');const im=file?await shrink(file,task==='report'?1200:900):{};return gemDirect(task,im,text)}
+ if(CONN.gk){if(!navigator.onLine)throw new Error('Photos need internet. Add it by hand for now.');const im=file?await shrink(file,/report|label/.test(task)?1300:900):{};return gemDirect(task,im,text)}
  if(!CONN.url)throw new Error('Add your Gemini key in Me › Connection to read photos.');
  if(!navigator.onLine)throw new Error('Photos need internet. Add it by hand for now.');
  const im=file?await shrink(file,task==='report'?1200:1000):{};
@@ -993,17 +994,20 @@ function renderFoodScore(items){
   '<p class="lbl" style="margin:8px 0 4px">Every healthy pick +'+per+' (up to +'+per*10+' a day). Treats cost nothing, but they break Clean eating unless a cheat pass is on.</p>'+
   fq.map(q=>{const on=!!(v.q||{})[q.id];return '<div class="fq'+(on?' on':'')+'"><i>'+(on?'✓':'')+'</i><span>'+esc(q.n)+'</span><b>+'+q.x+'</b></div>'}).join('');
 }
+const FALIAS={'Plant protein (TrueBasics)':'true basics protein powder shake supplement','Whey protein':'protein powder shake supplement','Millet roti (multigrain atta)':'milled millet multigrain chapati','High-protein roti (protein atta)':'protein atta chapati milled millet','Phulka / roti (no ghee)':'chapati','Curd / dahi':'yogurt','Chaas / buttermilk':'lassi salted','Ragi roti':'nachni finger millet chapati'};
 function foodSheet(meal){
  let m=meal;
- const o=sheet('<h2>Add food</h2><div class="seg" id="fs-m">'+MEALS.map(([k,n])=>'<button data-m="'+k+'" aria-pressed="'+(k===m)+'">'+n+'</button>').join('')+'</div><input class="inp" id="fs-q" placeholder="Search: roti, dal, paneer, chai…" style="margin-top:10px" autocomplete="off"><div class="res" id="fs-r"></div><div class="row" style="margin-top:10px"><button class="btn alt" id="fs-c">Create my own food</button><button class="btn alt" data-close>Close</button></div>');
+ const o=sheet('<h2>Add food</h2><div class="seg" id="fs-m">'+MEALS.map(([k,n])=>'<button data-m="'+k+'" aria-pressed="'+(k===m)+'">'+n+'</button>').join('')+'</div><input class="inp" id="fs-q" placeholder="Search: roti, dal, paneer, chai…" style="margin-top:10px" autocomplete="off"><div class="res" id="fs-r"></div><div class="row" style="margin-top:10px"><button class="btn alt" id="fs-t">✍️ Type it</button><button class="btn alt" id="fs-lb">🏷️ Label photo</button><button class="btn alt" id="fs-c">Create my own</button><button class="btn alt" data-close>Close</button></div>');
  const foods=allFoods();
- const list=q=>{q=q.trim().toLowerCase();let r;if(!q){const rec=lsGet('lgx3_recent')||[];r=rec.map(n=>foods.find(f=>f.n===n)).filter(Boolean);if(r.length<6)r=r.concat(foods.slice(0,12).filter(f=>!r.includes(f)))}else r=foods.filter(f=>(f.n+' '+f.grp).toLowerCase().includes(q)).slice(0,40);
+ const list=q=>{q=q.trim().toLowerCase();let r;if(!q){const rec=lsGet('lgx3_recent')||[];r=rec.map(n=>foods.find(f=>f.n===n)).filter(Boolean);if(r.length<6)r=r.concat(foods.slice(0,12).filter(f=>!r.includes(f)))}else{const nz=x=>x.toLowerCase().replace(/[^a-z0-9]+/g,''),ws=q.split(/\s+/).map(nz).filter(Boolean);r=foods.filter(f=>{const h=nz(f.n+' '+f.grp+' '+(FALIAS[f.n]||''));return ws.every(w=>h.includes(w))}).slice(0,40)}
   o.querySelector('#fs-r').innerHTML=(q?'':'<p class="lbl" style="margin:0">Recent and common</p>')+r.map((f,i)=>'<button data-i="'+foods.indexOf(f)+'"><span class="t">'+hdot(healthOf({n:f.n,h:f.h}))+esc(f.n)+'<small>'+esc(f.sv)+' · P '+f.p+' g · '+esc(f.grp)+'</small></span><b>'+f.kcal+'</b></button>').join('')||'<p class="lbl">No match. Try another word, or create your own food.</p>'};
  list('');
  o.querySelector('#fs-q').addEventListener('input',e=>list(e.target.value));
  o.querySelector('#fs-m').addEventListener('click',e=>{const k=e.target.dataset.m;if(!k)return;m=k;for(const b of o.querySelectorAll('#fs-m button'))b.setAttribute('aria-pressed',b.dataset.m===k)});
  o.querySelector('#fs-r').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;qtySheet(foods[+b.dataset.i],m,o)});
  o.querySelector('#fs-c').onclick=()=>{o.remove();customFood(m)};
+ o.querySelector('#fs-t').onclick=()=>{o.remove();typeFood(m)};
+ o.querySelector('#fs-lb').onclick=()=>{o.remove();labelFood(m)};
 }
 function qtySheet(f,m,parent){
  let q=1;const o=sheet('<h2>'+esc(f.n)+'</h2><p class="lbl" style="margin:0 0 10px">1 serving = '+esc(f.sv)+' ('+f.g+' g)</p><div class="step"><button id="qm">−</button><b id="qv">1</b><button id="qp">+</button><span class="lbl">servings</span></div><p id="qn" style="font-weight:800;margin:12px 0"></p><div class="row"><button class="btn pink" id="qa" style="flex:1">Add</button><button class="btn alt" data-close>Cancel</button></div>');
@@ -1019,11 +1023,36 @@ function customFood(m){
 $('ffile').addEventListener('change',async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;const msg=$('fmsg');msg.textContent='Reading your food photo…';
  try{const o=await askAI('food',f);const its=(o.items||[]).filter(x=>x&&x.name);if(!its.length){msg.textContent='No food found in that photo.';return}msg.textContent='';
-  let m=mealNow();const sh=sheet('<h2>Found in your photo</h2><div class="seg" id="pf-m">'+MEALS.map(([k,n])=>'<button data-m="'+k+'" aria-pressed="'+(k===m)+'">'+n+'</button>').join('')+'</div><div id="pf-l">'+its.map((x,i)=>'<label class="tg"><input type="checkbox" checked data-i="'+i+'"><span><b>'+esc(x.name)+'</b><br><span class="lbl">'+esc(x.qty||'')+' · '+Math.round(+x.kcal||0)+' kcal · P '+r1(+x.protein||0)+' g</span></span></label>').join('')+'</div>'+(o.note?'<p class="lbl">'+esc(o.note)+'</p>':'')+'<div class="row" style="margin-top:10px"><button class="btn pink" id="pf-a" style="flex:1">Add ticked items</button><button class="btn alt" data-close>Cancel</button></div>');
-  sh.querySelector('#pf-m').addEventListener('click',ev=>{const k=ev.target.dataset.m;if(!k)return;m=k;for(const b of sh.querySelectorAll('#pf-m button'))b.setAttribute('aria-pressed',b.dataset.m===k)});
-  sh.querySelector('#pf-a').onclick=()=>{for(const cb of sh.querySelectorAll('#pf-l input:checked')){const x=its[+cb.dataset.i];const v=dayObj(cur);v.food=[...(v.food||[]),{n:String(x.name),h:{green:'g',yellow:'y',red:'r'}[String(x.health||'').toLowerCase()],q:String(x.qty||'photo'),m,kcal:+x.kcal||0,p:+x.protein||0,c:+x.carbs||0,f:+x.fat||0,fib:+x.fibre||0,t:Date.now(),ai:1}]}for(const it of dayObj(cur).food)if(!it.h)it.h=healthOf(it);markDay(cur);const nw=autoQuests(cur);sh.remove();renderFood();header();celebrate();toast('Added from photo'+(nw.length?' · quest done!':''));if(nw.length)confetti(50)};
+  showFound(its,mealNow(),'Found in your photo',o.note);
  }catch(err){msg.textContent=err.message}
 });
+function showFound(its,m0,title,note){
+  let m=m0;const sh=sheet('<h2>'+esc(title)+'</h2><div class="seg" id="pf-m">'+MEALS.map(([k,n])=>'<button data-m="'+k+'" aria-pressed="'+(k===m)+'">'+n+'</button>').join('')+'</div><div id="pf-l">'+its.map((x,i)=>'<label class="tg"><input type="checkbox" checked data-i="'+i+'"><span><b>'+esc(x.name)+'</b><br><span class="lbl">'+esc(x.qty||'')+' · '+Math.round(+x.kcal||0)+' kcal · P '+r1(+x.protein||0)+' g</span></span></label>').join('')+'</div>'+(note?'<p class="lbl">'+esc(note)+'</p>':'')+'<div class="row" style="margin-top:10px"><button class="btn pink" id="pf-a" style="flex:1">Add ticked items</button><button class="btn alt" data-close>Cancel</button></div>');
+  sh.querySelector('#pf-m').addEventListener('click',ev=>{const k=ev.target.dataset.m;if(!k)return;m=k;for(const b of sh.querySelectorAll('#pf-m button'))b.setAttribute('aria-pressed',b.dataset.m===k)});
+  sh.querySelector('#pf-a').onclick=()=>{for(const cb of sh.querySelectorAll('#pf-l input:checked')){const x=its[+cb.dataset.i];const v=dayObj(cur);v.food=[...(v.food||[]),{n:String(x.name),h:{green:'g',yellow:'y',red:'r'}[String(x.health||'').toLowerCase()],q:String(x.qty||'photo'),m,kcal:+x.kcal||0,p:+x.protein||0,c:+x.carbs||0,f:+x.fat||0,fib:+x.fibre||0,t:Date.now(),ai:1}]}for(const it of dayObj(cur).food)if(!it.h)it.h=healthOf(it);markDay(cur);const nw=autoQuests(cur);sh.remove();renderFood();header();celebrate();toast('Added'+(nw.length?' · quest done!':''));if(nw.length)confetti(50)};
+}
+
+function typeFood(m){
+ const o=sheet('<h2>✍️ What did you eat?</h2><p class="lbl" style="margin:2px 0 8px">Write it like you would say it. AI fills the numbers.</p><textarea class="inp" id="tf-t" style="min-height:90px" placeholder="e.g. 1 scoop TrueBasics chocolate plant protein with water, 2 millet rotis, 1 bowl dal"></textarea><div class="seg" id="tf-m" style="margin-top:8px">'+MEALS.map(([k,n])=>'<button data-m="'+k+'" aria-pressed="'+(k===m)+'">'+n+'</button>').join('')+'</div><p class="lbl" id="tf-msg"></p><button class="btn pink" id="tf-go" style="width:100%">Find it</button>');
+ o.querySelector('#tf-m').addEventListener('click',e=>{const k=e.target.dataset.m;if(!k)return;m=k;for(const b of o.querySelectorAll('#tf-m button'))b.setAttribute('aria-pressed',b.dataset.m===k)});
+ o.querySelector('#tf-go').onclick=async()=>{const t=o.querySelector('#tf-t').value.trim();if(!t)return;const bt=o.querySelector('#tf-go'),msg=o.querySelector('#tf-msg');bt.disabled=true;msg.textContent='🤖 Working it out…';
+  try{const r=await askAI('food',null,'Food eaten: '+t);const its=(r.items||[]).filter(x=>x&&x.name);if(!its.length)throw new Error('Could not understand that. Try again with amounts.');o.remove();showFound(its,m,'Check and add',r.note)}
+  catch(e){bt.disabled=false;msg.textContent='⚠️ '+e.message}};
+}
+function labelFood(m){
+ if(!CONN.gk){toast('Add your Gemini key in Me › Connection first');return}
+ const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+ const o=sheet('<h2>🏷️ Read a food label</h2><p class="lbl" style="margin:2px 0 10px">Photo of the nutrition table on the back of the pack. It is saved as your own food, so next time it is one tap.</p><div class="row" style="gap:8px"><button class="btn pink" id="lb-cam" style="flex:1;min-height:60px">📷 Camera</button><button class="btn alt" id="lb-gal" style="flex:1;min-height:60px">🖼️ Gallery</button></div><p class="lbl" id="lb-msg"></p>');
+ const run=async f=>{const msg=o.querySelector('#lb-msg');msg.textContent='🤖 Reading the label…';
+  try{const x=await askAI('label',f);if(!x||!x.name)throw new Error('Could not read the label. Try a sharper photo.');
+   const fd={n:String(x.name).slice(0,60),sv:String(x.serving||'1 serving'),g:+x.grams||0,kcal:Math.round(+x.kcal||0),p:r1(+x.protein||0),c:r1(+x.carbs||0),f:r1(+x.fat||0),fib:r1(+x.fibre||0),h:{green:'g',yellow:'y',red:'r'}[String(x.health||'').toLowerCase()]||'g'};
+   o.remove();const s2=sheet('<h2>'+esc(fd.n)+'</h2><p class="lbl">Per '+esc(fd.sv)+'</p><div class="grid3" style="margin:8px 0">'+[['kcal','kcal'],['p','Protein g'],['c','Carbs g'],['f','Fat g'],['fib','Fibre g']].map(([k,l])=>'<label><span class="lbl">'+l+'</span><input class="inp" type="number" inputmode="decimal" data-lf="'+k+'" value="'+fd[k]+'"></label>').join('')+'</div><button class="btn pink" id="lf-s" style="width:100%">Save and add 1 serving</button><button class="btn alt" id="lf-o" style="width:100%;margin-top:8px">Save only</button>');
+   const save=addIt=>{for(const i of s2.querySelectorAll('[data-lf]'))fd[i.dataset.lf]=num(i.value)||0;editCfg(c=>c.customFoods=[...(c.customFoods||[]).filter(z=>z.n!==fd.n),fd]);if(addIt)addFood({n:fd.n,h:fd.h,q:fd.sv,m,kcal:fd.kcal,p:fd.p,c:fd.c,f:fd.f,fib:fd.fib,t:Date.now()});else toast('Saved to My foods ✓');s2.remove();render()};
+   s2.querySelector('#lf-s').onclick=()=>save(1);s2.querySelector('#lf-o').onclick=()=>save(0)}
+  catch(e){msg.textContent='⚠️ '+e.message}};
+ const pick=cam=>{inp.value='';if(cam)inp.setAttribute('capture','environment');else inp.removeAttribute('capture');inp.onchange=()=>{const f=inp.files[0];if(f)run(f)};inp.click()};
+ o.querySelector('#lb-cam').onclick=()=>pick(1);o.querySelector('#lb-gal').onclick=()=>pick(0);
+}
 
 /* ================= TRAIN ================= */
 function coreDone(d){const e=(((S.days[d]||{}).wo||{}).ex)||{};return LG_EX.K.list.filter(x=>e[x[0]]&&e[x[0]].d).length>=3}
@@ -1635,10 +1664,10 @@ function mealSheet(m){
   (its.length?'<p class="eaten">Logged: '+its.map(f=>esc(f.n.split(' (')[0])).join(', ')+'</p>':'')+
   '<h3 style="margin:8px 0 4px">Ideas for you</h3>'+ideas.map((x,i)=>ideaHTML(m,x,i)).join('')+
   (us.length?'<h3 style="margin:14px 0 6px">Your usuals (1 tap)</h3><div class="chips">'+us.map((f,i)=>'<button data-us="'+i+'">'+hdot(healthOf(f))+esc(f.n.split(' (')[0])+'</button>').join('')+'</div>':'')+
-  '<div class="row" style="gap:8px;margin-top:14px"><button class="btn alt" id="ms-sr" style="flex:1">🔍 Search</button><button class="btn alt" id="ms-ph" style="flex:1">📷 Photo</button></div><button class="btn alt" data-close style="width:100%;margin-top:8px">Close</button>');
+  '<div class="row" style="gap:8px;margin-top:14px"><button class="btn alt" id="ms-sr" style="flex:1">🔍 Search</button><button class="btn alt" id="ms-ty" style="flex:1">✍️ Type it</button><button class="btn alt" id="ms-ph" style="flex:1">📷 Photo</button></div><button class="btn alt" data-close style="width:100%;margin-top:8px">Close</button>');
  o.addEventListener('click',e=>{const a=e.target.closest('[data-ate]');if(a){const [mm,i]=a.dataset.ate.split(':');logIdea(mm,ideas[+i],a);o.remove();return}
   const u=e.target.closest('[data-us]');if(u){const f=us[+u.dataset.us];addFood({n:f.n,h:f.h,q:f.sv,m,kcal:f.kcal,p:f.p,c:f.c,f:f.f,fib:f.fib||0,t:Date.now()});burst(u,30);u.classList.add('on');renderTimeline()}});
- o.querySelector('#ms-sr').onclick=()=>{o.remove();foodSheet(m)};o.querySelector('#ms-ph').onclick=()=>{o.remove();photoChoice('ffile')};
+ o.querySelector('#ms-sr').onclick=()=>{o.remove();foodSheet(m)};o.querySelector('#ms-ty').onclick=()=>{o.remove();typeFood(m)};o.querySelector('#ms-ph').onclick=()=>{o.remove();photoChoice('ffile')};
 }
 function nextSlot(){const logged=new Set(((S.days[cur]||{}).food||[]).map(f=>f.m)),dc=dayCfg(),nm=nowMin(),order=[['b',mins(dc.train)+100],['l',mins(dc.lunch)],['s',mins(dc.snack)],['d',mins(dc.dinner)]];const open_=order.filter(([m])=>!logged.has(m));return (open_.find(([,t])=>t>=nm-60)||open_[0]||[])[0]}
 function renderFoodBrain(){
