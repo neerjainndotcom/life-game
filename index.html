@@ -540,6 +540,7 @@ html[data-theme=calm] .toast{background:var(--ink);color:var(--card)}
 .pstep.nx i{background:var(--acc);border-color:var(--acc)}
 .journey .map{margin-top:6px}
 .big{background:var(--acc);box-shadow:0 6px 14px -8px var(--acc)}html[data-theme=midnight] .big{color:#0a0c11}
+.ttime{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .offday{background:var(--tint);border-radius:14px;padding:10px 12px;margin:12px 0 0;font-weight:700;font-size:14px}
 /* theme picker */
 .thgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -728,7 +729,7 @@ function targets(){
 function eaten(d){const t={kcal:0,p:0,c:0,f:0,fib:0};for(const it of (S.days[d]||{}).food||[]){t.kcal+=it.kcal||0;t.p+=it.p||0;t.c+=it.c||0;t.f+=it.f||0;t.fib+=it.fib||0}return t}
 
 /* ================= game math ================= */
-const QN=id=>{const dc=dayCfg();return{wake:'Up by '+tlbl(mins(dc.wake)+30),dinner:'Dinner done by '+tlbl(mins(dc.dinner)+15),close:'Office close at '+tlbl(mins(dc.close))+': tomorrow\'s top 3 written',calls:'No work calls after '+tlbl(mins(dc.close)+30),t_bed:'In bed by '+tlbl(mins(dc.bed))+', lights out'}[id]};
+const QN=id=>{const dc=dayCfg();return{wake:'Up by '+tlbl(mins(dc.wake)),dinner:'Dinner done by '+tlbl(mins(dc.dinner)+15),close:'Office close at '+tlbl(mins(dc.close))+': tomorrow\'s top 3 written',calls:'No work calls after '+tlbl(mins(dc.close)+30),t_bed:'In bed by '+tlbl(mins(dc.bed))+', lights out'}[id]};
 const quests=()=>{if(_qs)return _qs;const t=tune();return _qs=Q.map(q=>QN(q.id)?{...q,n:QN(q.id)}:q).map(q=>t.core.includes(q.id)?{...q,w:0,g:0,t:'Main quest, tuned from your report'}:q.id==='steps'&&t.steps?{...q,g:0,n:'Active day: 10,000 steps or WHOOP strain 10+',t:'Tuned from your InBody'}:q).concat(t.quests,(C().custom||[]).map(q=>({...q,g:0,x:q.x||10,own:1})))};
 function startDate(){if(_sd)return _sd;let m=null;for(const d in S.days)if((!m||d<m)&&hasData(S.days[d]))m=d;return _sd=m||today()}
 const dayIdx=()=>Math.max(0,Math.round((pd(today())-pd(startDate()))/864e5));
@@ -907,7 +908,7 @@ function autoQuests(d){
  const its=v.food||[],three=['b','l','d'].every(m=>meals.has(m)),cheat=pwOn(d,'cheat')||pwOn(d,'cheatday');
  const want={protein:e.p>=t.prot*(pwOn(d,'plite')?.75:.9),food:three,gym:woDone(d),clean:three&&(cheat||!its.some(x=>healthOf(x)==='r')),fruit:its.some(isFruitVeg),fibre:e.fib>=25,kcal:three&&(pwOn(d,'cheatday')||Math.abs(e.kcal-t.kcal)<=t.kcal*.1),core:coreDone(d)};
  if(bandOn()){const dc=dayCfg(),bd=band(d),nb=S.band[add(d,1)]||{};
-  if(bd.wakeM!=null)want.wake=bd.wakeM<=mins(dc.wake)+30;
+  if(bd.wakeM!=null)want.wake=bd.wakeM<=mins(dc.wake)+15;
   if(bd.steps!=null)want.steps=bd.steps>=stepGoal();else if(bd.str!=null)want.steps=bd.str>=10;
   if(nb.bedM!=null){const bm=nb.bedM<720?nb.bedM+1440:nb.bedM;want.t_bed=bm<=mins(dc.bed)+15}}
  want.g_inbody=repsSorted().some(r=>r.type==='inbody'&&r.date===d);want.g_photo=((S.cfg||{}).photos||[]).some(p=>p.kind==='progress'&&p.date===d);
@@ -1515,7 +1516,7 @@ function renderImprove(){
 }
 
 /* ================= MY DAY: one timeline, one tap ================= */
-const DAYDEF={wake:'05:00',train:'07:30',office:'10:30',lunch:'13:30',snack:'17:00',dinner:'18:45',close:'20:00',bed:'22:00'};
+const DAYDEF={wake:'05:30',train:'07:30',office:'10:30',lunch:'13:30',snack:'17:00',dinner:'18:45',close:'20:00',bed:'22:00'};
 function dayCfg(){return Object.assign({},DAYDEF,(S.cfg||{}).day||{})}
 function mins(s){const [h,m]=String(s||'0:0').split(':').map(Number);return (h||0)*60+(m||0)}
 function tlbl(x){x=((x%1440)+1440)%1440;const d=new Date();d.setHours(Math.floor(x/60),x%60,0,0);return d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}).replace(':00','')}
@@ -1533,7 +1534,7 @@ const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 function tlItems(d){
  const dc=dayCfg(),v=S.days[d]||{q:{}},out=[];
  for(const q of active(d)){if(AUTO_HIDE.includes(q.id))continue;const [k,off]=QT[q.id]||[q.b==='m'?'wake':q.b==='n'?'close':'office',q.b==='m'?30:q.b==='n'?50:120];
-  const vf=VERIFY.includes(q.id)&&bandOn();out.push({kind:'q',id:q.id,t:mins(dc[k])+off,ic:QE[q.id]||'⭐',n:q.n,sub:vf?'🔒 '+vStatus(q.id,d):q.t||'',x:q.x,done:!!(v.q||{})[q.id],bonus:!!q.w,area:areaOf(q.id),lock:vf})}
+  const vf=VERIFY.includes(q.id)&&bandOn();out.push({kind:'q',id:q.id,t:mins(dc[k])+off,ic:QE[q.id]||'⭐',n:q.n,sub:vf?'🔒 '+vStatus(q.id,d)+(q.id!=='steps'?' · tap to change time':''):q.t||'',x:q.x,done:!!(v.q||{})[q.id],bonus:!!q.w,area:areaOf(q.id),lock:vf})}
  const pl=planFor(d),tn=pl.p==='T',gy=isGym(pl.p)&&!pl.red;
  out.push({kind:'train',id:'train',t:mins(dc.train),ic:tn?'🎾':gy?'🏋️':pl.red?'🧘':'🚶',n:tn?'Tennis':gy?'Gym: '+planName(pl.p):pl.red?'Recovery: mobility + easy walk':'30-min walk',sub:gy?'Tap to open your workout':'WHOOP ticks it for you, or tap',x:25,done:!!(v.q||{}).gym,area:'health'});
  for(const [m,n,k,off,ic] of [['b','Breakfast','train',100,'🥣'],['l','Lunch','lunch',0,'🍛'],['s','Snack','snack',0,'🍎'],['d','Dinner','dinner',-5,'🥗']]){
@@ -1556,6 +1557,7 @@ function renderTimeline(){
 }
 $('tl-done').onclick=()=>{showDone=!showDone;renderTimeline()};
 function onTl(e){
+ if(e.target.closest('.ttime')){daySheet();return}
  const row=e.target.closest('[data-k]');if(!row)return;const k=row.dataset.k,id=row.dataset.id,btn=row.querySelector('.tbtn')||row;
  if(k==='q')toggleQuest(id,btn);
  else if(k==='meal')mealSheet(row.dataset.m);
@@ -1569,6 +1571,7 @@ function burst(el,n){const r=el.getBoundingClientRect();confetti(Math.round((n||
 function toggleQuest(id,el){
  if(id==='g_inbody'){go('body');setTimeout(()=>$('addrep').click(),200);return}
  if(id==='g_photo'){const g=tune().goal;if(g)goalSheet(g);return}
+ if((id==='wake'||id==='t_bed')&&bandOn()&&!((S.days[cur]||{}).pass||{})[id]){timeSheet(id==='wake'?'wake':'bed');return}
  if(VERIFY.includes(id)&&bandOn()&&!((S.days[cur]||{}).pass||{})[id]){toast('🔒 WHOOP marks this one by itself. '+vStatus(id,cur));return}
  const v=dayObj(cur),q=quests().find(x=>x.id===id);if(!q)return;const on=!(v.q||{})[id],before=doneRatio(cur);
  v.q={...(v.q||{}),[id]:on};const at={...(v.at||{})};if(on&&cur===today())at[id]=Date.now();else if(!on){delete at[id];if(v.pass&&v.pass[id]){const ps={...v.pass};delete ps[id];v.pass=ps}}v.at=at;markDay(cur);
@@ -1587,6 +1590,14 @@ function trainTap(el){
 function renderSetup(){
  $('setupBanner').innerHTML=(S.cfg||{}).day?'':'<button class="setup" id="su-day"><span>⏰</span><span class="t"><b>Set your day once (30 sec)</b><small>Wake, training, office, meals and bed times. Your plan follows them.</small></span><span>›</span></button>';
  const b=$('su-day');if(b)b.onclick=daySheet;
+}
+function timeSheet(k){
+ const dc=dayCfg(),wake=k==='wake',b=band(cur),nb=S.band[add(cur,1)]||{},seen=wake?b.wakeM:nb.bedM;
+ const o=sheet('<h2>'+(wake?'⏰ My wake-up time':'😴 My bed time')+'</h2><p class="lbl" style="margin:2px 0 10px">Your target. WHOOP checks it every day'+(wake?' (15 min grace).':', next morning (15 min grace).')+'</p>'+
+  (seen!=null?'<p class="eaten">WHOOP: '+(wake?'woke at ':'in bed at ')+esc(tlbl(seen))+'</p>':'')+
+  '<input type="time" class="inp" id="ts-v" value="'+dc[k]+'" style="font-size:24px;font-weight:800;text-align:center;margin-top:8px"><button class="btn pink" id="ts-s" style="width:100%;margin-top:12px">Save</button><button class="btn alt" id="ts-all" style="width:100%;margin-top:8px">Edit all my day times</button>');
+ o.querySelector('#ts-s').onclick=()=>{const v=o.querySelector('#ts-v').value;if(!v)return;editCfg(c=>c.day={...dayCfg(),[k]:v});try{autoQuests(add(today(),-1));autoQuests(today())}catch(e){}o.remove();toast((wake?'Wake-up':'Bed')+' time set to '+tlbl(mins(v))+' ✓');render()};
+ o.querySelector('#ts-all').onclick=()=>{o.remove();daySheet()};
 }
 function daySheet(){
  const dc=dayCfg(),F=[['wake','⏰ Wake up'],['train','🎾 Tennis / gym'],['office','🏢 Office starts'],['lunch','🍛 Lunch'],['snack','🍎 Snack'],['dinner','🥗 Dinner'],['close','🗂️ Office closes'],['bed','😴 Bed']];
