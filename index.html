@@ -1577,7 +1577,7 @@ function tlRow(i,big){
 }
 function renderTimeline(){
  const its=tlItems(cur),isT=cur===today(),nm=isT?nowMin():-1,open_=its.filter(i=>!i.done),done=its.length-open_.length;
- const up=isT?(open_.find(i=>i.t>=nm-90)||open_[0]):null;
+ const cand=open_.filter(i=>!i.lock),up=isT?(cand.find(i=>i.t>=nm-90)||cand.find(i=>i.t>=nm-600)||cand[0]):null;
  if(isT&&isOff(cur))$('upnext').dataset.off='1';$('upnext').innerHTML=(isOff(cur)?'<p class="offday">🏖️ Office off today: family, rest, recharge. Work quests are switched off.</p>':'')+(up?'<div class="upcard" style="--ac:'+AC[up.area]+'"><div class="uphead"><span>UP NEXT · '+esc(tlbl(up.t))+'</span><span>'+(open_.length)+' left today</span></div>'+tlRow(up,true)+'</div>':(isT&&its.length?'<div class="upcard alldone"><b>🏆 Everything done today!</b><span>Legend. Rest well.</span></div>':''));
  $('tl-done').textContent=done?(showDone?'Hide done':'Show done ('+done+')'):'';
  let h='',nowPut=!isT;
