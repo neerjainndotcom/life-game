@@ -908,9 +908,9 @@ function autoQuests(d){
  const its=v.food||[],three=['b','l','d'].every(m=>meals.has(m)),cheat=pwOn(d,'cheat')||pwOn(d,'cheatday');
  const want={protein:e.p>=t.prot*(pwOn(d,'plite')?.75:.9),food:three,gym:woDone(d),clean:three&&(cheat||!its.some(x=>healthOf(x)==='r')),fruit:its.some(isFruitVeg),fibre:e.fib>=25,kcal:three&&(pwOn(d,'cheatday')||Math.abs(e.kcal-t.kcal)<=t.kcal*.1),core:coreDone(d)};
  if(bandOn()){const dc=dayCfg(),bd=band(d),nb=S.band[add(d,1)]||{};
-  if(bd.wakeM!=null)want.wake=bd.wakeM<=mins(dc.wake)+15;
+  if(bd.wakeM!=null)want.wake=bd.wakeM<=mins(dc.wake)+grace();
   if(bd.steps!=null)want.steps=bd.steps>=stepGoal();else if(bd.str!=null)want.steps=bd.str>=10;
-  if(nb.bedM!=null){const bm=nb.bedM<720?nb.bedM+1440:nb.bedM;want.t_bed=bm<=mins(dc.bed)+15}}
+  if(nb.bedM!=null){const bm=nb.bedM<720?nb.bedM+1440:nb.bedM;want.t_bed=bm<=mins(dc.bed)+grace()}}
  want.g_inbody=repsSorted().some(r=>r.type==='inbody'&&r.date===d);want.g_photo=((S.cfg||{}).photos||[]).some(p=>p.kind==='progress'&&p.date===d);
  for(const k in (v.pass||{}))if(k in want||VERIFY.includes(k))want[k]=true;
  let ch=false,newly=[];
@@ -1516,6 +1516,7 @@ function renderImprove(){
 }
 
 /* ================= MY DAY: one timeline, one tap ================= */
+const grace=()=>{const g=+((S.cfg||{}).grace);return (S.cfg||{}).grace!=null&&isFinite(g)&&g>=0?g:15};
 const DAYDEF={wake:'05:30',train:'07:30',office:'10:30',lunch:'13:30',snack:'17:00',dinner:'18:45',close:'20:00',bed:'22:00'};
 function dayCfg(){return Object.assign({},DAYDEF,(S.cfg||{}).day||{})}
 function mins(s){const [h,m]=String(s||'0:0').split(':').map(Number);return (h||0)*60+(m||0)}
@@ -1593,17 +1594,19 @@ function renderSetup(){
 }
 function timeSheet(k){
  const dc=dayCfg(),wake=k==='wake',b=band(cur),nb=S.band[add(cur,1)]||{},seen=wake?b.wakeM:nb.bedM;
- const o=sheet('<h2>'+(wake?'⏰ My wake-up time':'😴 My bed time')+'</h2><p class="lbl" style="margin:2px 0 10px">Your target. WHOOP checks it every day'+(wake?' (15 min grace).':', next morning (15 min grace).')+'</p>'+
+ const o=sheet('<h2>'+(wake?'⏰ My wake-up time':'😴 My bed time')+'</h2><p class="lbl" style="margin:2px 0 10px">Your target. WHOOP checks it every day'+(wake?'.':', next morning.')+'</p>'+
   (seen!=null?'<p class="eaten">WHOOP: '+(wake?'woke at ':'in bed at ')+esc(tlbl(seen))+'</p>':'')+
-  '<input type="time" class="inp" id="ts-v" value="'+dc[k]+'" style="font-size:24px;font-weight:800;text-align:center;margin-top:8px"><button class="btn pink" id="ts-s" style="width:100%;margin-top:12px">Save</button><button class="btn alt" id="ts-all" style="width:100%;margin-top:8px">Edit all my day times</button>');
- o.querySelector('#ts-s').onclick=()=>{const v=o.querySelector('#ts-v').value;if(!v)return;editCfg(c=>c.day={...dayCfg(),[k]:v});try{autoQuests(add(today(),-1));autoQuests(today())}catch(e){}o.remove();toast((wake?'Wake-up':'Bed')+' time set to '+tlbl(mins(v))+' ✓');render()};
+  '<input type="time" class="inp" id="ts-v" value="'+dc[k]+'" style="font-size:24px;font-weight:800;text-align:center;margin-top:8px">'+'<p class="lbl" style="margin:12px 0 4px">Grace window (wake-up and bed)</p><div class="seg" id="gr-s">'+[0,10,15,20,30].map(m=>'<button data-gr="'+m+'" aria-pressed="'+(grace()===m)+'">'+(m?m+' min':'None')+'</button>').join('')+'</div>'+'<button class="btn pink" id="ts-s" style="width:100%;margin-top:12px">Save</button><button class="btn alt" id="ts-all" style="width:100%;margin-top:8px">Edit all my day times</button>');
+ let gr=grace();o.querySelector('#gr-s').addEventListener('click',e=>{const b=e.target.closest('[data-gr]');if(!b)return;gr=+b.dataset.gr;for(const x of o.querySelectorAll('[data-gr]'))x.setAttribute('aria-pressed',x===b)});
+ o.querySelector('#ts-s').onclick=()=>{const v=o.querySelector('#ts-v').value;if(!v)return;editCfg(c=>{c.day={...dayCfg(),[k]:v};c.grace=gr});try{autoQuests(add(today(),-1));autoQuests(today())}catch(e){}o.remove();toast((wake?'Wake-up':'Bed')+' time set to '+tlbl(mins(v))+' ✓');render()};
  o.querySelector('#ts-all').onclick=()=>{o.remove();daySheet()};
 }
 function daySheet(){
  const dc=dayCfg(),F=[['wake','⏰ Wake up'],['train','🎾 Tennis / gym'],['office','🏢 Office starts'],['lunch','🍛 Lunch'],['snack','🍎 Snack'],['dinner','🥗 Dinner'],['close','🗂️ Office closes'],['bed','😴 Bed']];
- const o=sheet('<h2>⏰ My day</h2><p class="lbl" style="margin:2px 0 10px">Your usual times. Change any time.</p><div class="dgrid">'+F.map(([k,n])=>'<label><span>'+n+'</span><input type="time" class="inp" data-dt="'+k+'" value="'+dc[k]+'"></label>').join('')+'</div><p class="lbl" style="margin:12px 0 4px">Office off on</p><div class="seg" id="dy-off">'+DAYN.map((n,i)=>'<button data-od="'+i+'" aria-pressed="'+(C().offdays||[0]).includes(i)+'">'+n+'</button>').join('')+'</div><button class="btn pink" id="dy-s" style="width:100%;margin-top:12px">Save my day</button>');
+ const o=sheet('<h2>⏰ My day</h2><p class="lbl" style="margin:2px 0 10px">Your usual times. Change any time.</p><div class="dgrid">'+F.map(([k,n])=>'<label><span>'+n+'</span><input type="time" class="inp" data-dt="'+k+'" value="'+dc[k]+'"></label>').join('')+'</div>'+'<p class="lbl" style="margin:12px 0 4px">Grace window (wake-up and bed)</p><div class="seg" id="gr-d">'+[0,10,15,20,30].map(m=>'<button data-gr="'+m+'" aria-pressed="'+(grace()===m)+'">'+(m?m+' min':'None')+'</button>').join('')+'</div>'+'<p class="lbl" style="margin:12px 0 4px">Office off on</p><div class="seg" id="dy-off">'+DAYN.map((n,i)=>'<button data-od="'+i+'" aria-pressed="'+(C().offdays||[0]).includes(i)+'">'+n+'</button>').join('')+'</div><button class="btn pink" id="dy-s" style="width:100%;margin-top:12px">Save my day</button>');
+ let gr2=grace();o.querySelector('#gr-d').addEventListener('click',e=>{const b=e.target.closest('[data-gr]');if(!b)return;gr2=+b.dataset.gr;for(const x of o.querySelectorAll('#gr-d [data-gr]'))x.setAttribute('aria-pressed',x===b)});
  o.querySelector('#dy-off').addEventListener('click',e=>{const b=e.target.closest('[data-od]');if(b)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')});
- o.querySelector('#dy-s').onclick=()=>{const d={};for(const i of o.querySelectorAll('[data-dt]'))d[i.dataset.dt]=i.value||DAYDEF[i.dataset.dt];const off=[...o.querySelectorAll('[data-od][aria-pressed=true]')].map(b=>+b.dataset.od);editCfg(c=>{c.day=d;c.offdays=off});o.remove();confetti(60);toast('Your day is set ✓');render()};
+ o.querySelector('#dy-s').onclick=()=>{const d={};for(const i of o.querySelectorAll('[data-dt]'))d[i.dataset.dt]=i.value||DAYDEF[i.dataset.dt];const off=[...o.querySelectorAll('[data-od][aria-pressed=true]')].map(b=>+b.dataset.od);editCfg(c=>{c.day=d;c.offdays=off;c.grace=gr2});try{autoQuests(add(today(),-1));autoQuests(today())}catch(e){}o.remove();confetti(60);toast('Your day is set ✓');render()};
 }
 document.addEventListener('click',e=>{if(e.target.closest('#me-day,#set-day'))daySheet();if(e.target.closest('#me-lib,#tr-lib'))exLibrary()});
 
