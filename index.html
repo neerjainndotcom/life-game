@@ -678,7 +678,20 @@ async function pull(){
   if(j.cfg){if(!S.cfg||(j.cfg.u||0)>(S.cfg.u||0)){if(!M.cd)S.cfg=j.cfg}else if((S.cfg.u||0)>(j.cfg.u||0))M.cd=true}else if(S.cfg)M.cd=true;
   S.band=bandMap(j.band||[]);S.ai=!!j.ai;bust();try{autoQuests(add(today(),-1));autoQuests(today())}catch(e){}if(S.cfg&&S.cfg.theme&&S.cfg.theme!==document.documentElement.dataset.theme)applyTheme(S.cfg.theme);lastErr='';M.last=Date.now();setTimeout(retryPhotoUploads,3000);
   saveLocal();busy=false;await push();render();celebrate();
+  wakeSync();
  }catch(e){busy=false;lastErr=e.message==='Failed to fetch'?'can\'t reach the sheet':e.message;syncUI()}
+}
+let wsBusy=false;
+async function wakeSync(){
+ const t=today(),nm=new Date().getHours()*60+new Date().getMinutes();
+ if(wsBusy||!CONN.url||!navigator.onLine||(S.band[t]&&S.band[t].rec!=null))return;
+ if(nm<mins(dayCfg().wake)+10)return;
+ const last=lsGet('lgx3_wsync')||0,off=lsGet('lgx3_nosync')||0;
+ if(Date.now()-last<15*60000||Date.now()-off<12*3600000)return;
+ wsBusy=true;lsSet('lgx3_wsync',Date.now());const el=$('sync');el.className='sync wait';el.lastChild.textContent='Asking WHOOP for today…';
+ try{const j=await api({action:'sync',key:CONN.key,since:30},null,60000);Object.assign(S.band,bandMap(j.band||[]));bust();saveLocal();try{autoQuests(add(t,-1));autoQuests(t)}catch(e){}render();if(S.band[t]&&S.band[t].rec!=null)toast('Today\'s WHOOP data is in ✓')}
+ catch(e){if(/Unknown action/.test(e.message))lsSet('lgx3_nosync',Date.now())}
+ wsBusy=false;syncUI();
 }
 async function push(){
  if(!CONN.url||!CONN.key||!navigator.onLine||busy)return syncUI();
