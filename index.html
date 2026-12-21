@@ -901,7 +901,8 @@ function renderWhoop(){
  const set=(id,v,col)=>{const e=$(id);e.textContent=v==null?'–':v;e.style.color=col||''};
  set('w-rec',b.rec==null?null:b.rec+'%',c?BC[c]:'');set('w-slp',b.slp==null?null:b.slp+' h');set('w-str',b.str);
  const dt=$('daytype');dt.textContent=c?{g:'💚 Green',y:'💛 Yellow',r:'❤️ Red'}[c]:'No data';dt.style.background=c?BC[c]:'var(--mute)';
- $('bcline').textContent=(c?{g:'Body is ready. Go hard today.',y:'Go steady: normal training, 2 sets on heavy lifts.',r:'Rest day for the body: mobility, walk, early night.'}[c]:'Band numbers arrive from your sheet.')+(b.slp!=null&&b.slp<6.5?' Short night: bed by '+tlbl(mins(dayCfg().bed))+' tonight.':'');
+ const yb=band(add(cur,-1)),waiting=cur===today()&&b.rec==null&&b.slp==null;
+ $('bcline').textContent=waiting?'⏳ Today\'s WHOOP numbers are on the way. Open the WHOOP app once after you wake so it sends them. Your plan below is ready, start with the first item.'+(yb.rec!=null?' Yesterday: recovery '+yb.rec+'%, sleep '+(yb.slp??'–')+' h.':''):(c?{g:'Body is ready. Go hard today.',y:'Go steady: normal training, 2 sets on heavy lifts.',r:'Rest day for the body: mobility, walk, early night.'}[c]:'Band numbers arrive from your sheet.')+(b.slp!=null&&b.slp<6.5?' Short night: bed by '+tlbl(mins(dayCfg().bed))+' tonight.':'');
  $('w-mini').innerHTML=[b.hrv!=null?'HRV '+b.hrv+' ms':'',b.rhr!=null?'Resting HR '+b.rhr:'',b.steps!=null?b.steps.toLocaleString('en-IN')+' steps':'',b.kcal!=null?'Burned '+b.kcal+' kcal':'',b.bedM!=null&&b.wakeM!=null?'Slept '+tlbl(b.bedM)+' → '+tlbl(b.wakeM):''].filter(Boolean).map(x=>'<span>'+x+'</span>').join('');
  $('plan').innerHTML=planHTML(b,cur);$('plan').style.borderColor=c?BC[c]:'var(--mute)';
  const has=b.rec!=null||b.slp!=null;
