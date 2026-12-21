@@ -201,9 +201,11 @@ section{animation:fade .3s ease}
 </style>
 <section id="p-train" hidden>
  <button class="back" data-goto="today">‹ My day</button>
+ <div class="card" id="trweek"></div>
  <div class="card"><div class="row sp"><h2 id="trtitle">Today's training</h2><span class="plan-chip" id="trchip"></span></div><p style="margin:8px 0 0" id="trnote"></p></div>
  <div class="card" id="trlist"></div>
  <div class="row" style="gap:8px"><button class="btn pink" id="tr-add" style="flex:1">+ Add exercise today</button><button class="btn alt" id="tr-edit" style="flex:1">✏️ Edit my plans</button></div>
+ <button class="btn alt" id="tr-man" style="width:100%;margin-top:8px">✍️ Log a workout (no WHOOP)</button>
  <button class="btn alt" id="tr-lib" style="width:100%;margin-top:8px">📚 Exercise library (897 exercises)</button>
  <div class="card" id="trhist"></div>
  <p class="lbl" style="font-weight:600">Progression rule: when you reach 15 reps on the last set, add 2.5 kg next time (1 kg per dumbbell). Otherwise keep the weight and beat your reps.</p>
@@ -541,6 +543,8 @@ html[data-theme=calm] .toast{background:var(--ink);color:var(--card)}
 .journey .map{margin-top:6px}
 .big{background:var(--acc);box-shadow:0 6px 14px -8px var(--acc)}html[data-theme=midnight] .big{color:#0a0c11}
 .ttime{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.strg{background:var(--land);border-radius:14px;padding:10px 12px;margin-top:8px}.strg b{display:block}.strg small{display:block;color:var(--mute);font-weight:600;margin-top:4px}
+.mix{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.mix span{background:var(--land);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:13px}
 .offday{background:var(--tint);border-radius:14px;padding:10px 12px;margin:12px 0 0;font-weight:700;font-size:14px}
 /* theme picker */
 .thgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -596,7 +600,7 @@ const B={m:{n:'Morning',s:'Start strong',ic:'<svg viewBox="0 0 34 34"><circle cx
 const STEP={1:'Step 1 · Sleep and mornings',2:'Step 2 · Office hours',3:'Step 3 · Money',4:'Step 4 · Body upgrade'};
 const TITLES=['','Beginner','Starter','Early Riser','Focused','Steady','Disciplined','Consistent','Strong','Unstoppable','Master of Mornings','Family Hero','Life Builder','Champion','Legend'];
 const INS=['phone','caf','dinner','nj','read','sun','gym','calls','urmi','protein'];
-const BADGES=[['first','First step','Tick your first quest','#d6127e'],['whoop','Data driven','First band numbers in','#1f9d55'],['s3','On fire','3-day streak','#e8590c'],['s7','One week strong','7-day streak','#e8590c'],['s14','Two weeks','14-day streak','#e8590c'],['s30','Habit locked','30-day streak','#e8590c'],['perfect','Perfect day','Every quest in one day','#c99400'],['j7','Writer','7 night journals','#a8551b'],['r10','Bookworm','Read on 10 days','#5c7cfa'],['p7','Phone-free nights','Phone out 7 nights','#5c7cfa'],['d10','Super dad','Devit time on 10 days','#d6127e'],['u10','Great husband','Urmi time on 10 days','#d6127e'],['g10','Athlete','10 training days','#1f9d55'],['clean7','Clean eater','7 clean-eating days','#2f9e44'],['month1','Month champion','Complete a monthly target','#c99400'],['shop1','First reward','Buy your first item in the Shop','#d6127e'],['goal1','Milestone maker','Reach a big-goal milestone','#7048e8'],['pr7','Protein pro','Protein target 7 days','#1f9d55'],['f14','Food logger','14 days of food logged','#c99400'],['rep1','Health check','First report added','#5c7cfa'],['green3','Green machine','3 green recovery days','#1f9d55']];
+const BADGES=[['first','First step','Tick your first quest','#d6127e'],['whoop','Data driven','First band numbers in','#1f9d55'],['s3','On fire','3-day streak','#e8590c'],['s7','One week strong','7-day streak','#e8590c'],['s14','Two weeks','14-day streak','#e8590c'],['s30','Habit locked','30-day streak','#e8590c'],['perfect','Perfect day','Every quest in one day','#c99400'],['j7','Writer','7 night journals','#a8551b'],['r10','Bookworm','Read on 10 days','#5c7cfa'],['p7','Phone-free nights','Phone out 7 nights','#5c7cfa'],['d10','Super dad','Devit time on 10 days','#d6127e'],['u10','Great husband','Urmi time on 10 days','#d6127e'],['g10','Athlete','10 training days','#1f9d55'],['clean7','Clean eater','7 clean-eating days','#2f9e44'],['explorer','Explorer','Try a new activity','#0ea5e9'],['month1','Month champion','Complete a monthly target','#c99400'],['shop1','First reward','Buy your first item in the Shop','#d6127e'],['goal1','Milestone maker','Reach a big-goal milestone','#7048e8'],['pr7','Protein pro','Protein target 7 days','#1f9d55'],['f14','Food logger','14 days of food logged','#c99400'],['rep1','Health check','First report added','#5c7cfa'],['green3','Green machine','3 green recovery days','#1f9d55']];
 const MEALS=[['b','Breakfast'],['l','Lunch'],['s','Snacks'],['d','Dinner']];
 const DAYN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const PLANS={A:'Gym A · Push',B:'Gym B · Pull',C:'Gym C · Legs',T:'Tennis',W:'Walk / rest'};
@@ -643,7 +647,7 @@ let CONN=lsGet('lgx3_conn')||{url:'',key:''};
 let cur=today(),tab='today',busy=false,lastErr='';
 const open={};
 let _c=null,_qs=null,_sd=null,_act={};
-function bust(){_xp=null;_rp=null;_tn=null;_c=null;_qs=null;_sd=null;_act={}}
+function bust(){_xp=null;_rp=null;_tn=null;_c=null;_qs=null;_sd=null;_act={};_exf=null}
 const C=()=>{if(_c)return _c;const c=Object.assign({},DEF,S.cfg||{});c.prof=Object.assign({},DEF.prof,(S.cfg||{}).prof||{});c.sched=Object.assign({},DEF.sched,(S.cfg||{}).sched||{});return _c=c};
 function saveLocal(){bust();lsSet('lgx3',S);lsSet('lgx3_meta',M)}
 const dayObj=d=>S.days[d]||(S.days[d]={date:d,q:{}});
@@ -754,6 +758,8 @@ function dayXP(d){
  let x=a.reduce((s,q)=>s+(qq[q.id]?q.x:0),0);
  if(band(d).rec!=null)x+=5;
  x+=foodPts(d);
+ x+=explorerPts(d);
+ if(qq.gym&&!whoopTrain(d,1).real.length&&!(v.wo&&(v.wo.tennis||v.wo.walk||Object.values(v.wo.ex||{}).some(e=>e.d)))&&sports(d).some(z=>z.man))x-=10;
  if(isPerfect(d))x+=25;
  const mult=pwOn(d,'triple')?3:pwOn(d,'double')?2:pwOn(d,'boost')?1.5:1;
  return Math.round(x*mult);
@@ -812,6 +818,7 @@ function earned(){
  if(repsSorted().length)e.add('rep1');
  if(Object.keys(S.band).filter(d=>(S.band[d].rec||0)>=67).length>=3)e.add('green3');
  if(count('clean')>=7)e.add('clean7');
+ if(Object.keys(S.band).some(d=>explorerPts(d)>0))e.add('explorer');
  if(Object.keys(C().months||{}).some(ym=>(monthState(ym)||{}).done))e.add('month1');
  if((C().claims||[]).length)e.add('shop1');
  if(goalPtsTotal()>0)e.add('goal1');
@@ -902,7 +909,8 @@ function renderWhoop(){
  set('w-rec',b.rec==null?null:b.rec+'%',c?BC[c]:'');set('w-slp',b.slp==null?null:b.slp+' h');set('w-str',b.str);
  const dt=$('daytype');dt.textContent=c?{g:'💚 Green',y:'💛 Yellow',r:'❤️ Red'}[c]:'No data';dt.style.background=c?BC[c]:'var(--mute)';
  const yb=band(add(cur,-1)),waiting=cur===today()&&b.rec==null&&b.slp==null;
- $('bcline').textContent=waiting?'⏳ Today\'s WHOOP numbers are on the way. Open the WHOOP app once after you wake so it sends them. Your plan below is ready, start with the first item.'+(yb.rec!=null?' Yesterday: recovery '+yb.rec+'%, sleep '+(yb.slp??'–')+' h.':''):(c?{g:'Body is ready. Go hard today.',y:'Go steady: normal training, 2 sets on heavy lifts.',r:'Rest day for the body: mobility, walk, early night.'}[c]:'Band numbers arrive from your sheet.')+(b.slp!=null&&b.slp<6.5?' Short night: bed by '+tlbl(mins(dayCfg().bed))+' tonight.':'');
+ const guard=hardOnRed(cur)?'⚠️ Hard workout on a red day. Rest of today easy: protein, water, bed by '+tlbl(mins(dayCfg().bed))+'.':hardOnRed(add(cur,-1))&&!(b.rec>=67)?'⚠️ Yesterday you trained hard on a red day. Today keep it light: 2 sets, easy tennis or a walk.':'';
+ $('bcline').textContent=guard?guard:waiting?'⏳ Today\'s WHOOP numbers are on the way. Open the WHOOP app once after you wake so it sends them. Your plan below is ready, start with the first item.'+(yb.rec!=null?' Yesterday: recovery '+yb.rec+'%, sleep '+(yb.slp??'–')+' h.':''):(c?{g:'Body is ready. Go hard today.',y:'Go steady: normal training, 2 sets on heavy lifts.',r:'Rest day for the body: mobility, walk, early night.'}[c]:'Band numbers arrive from your sheet.')+(b.slp!=null&&b.slp<6.5?' Short night: bed by '+tlbl(mins(dayCfg().bed))+' tonight.':'');
  $('w-mini').innerHTML=[b.hrv!=null?'HRV '+b.hrv+' ms':'',b.rhr!=null?'Resting HR '+b.rhr:'',b.steps!=null?b.steps.toLocaleString('en-IN')+' steps':'',b.kcal!=null?'Burned '+b.kcal+' kcal':'',b.bedM!=null&&b.wakeM!=null?'Slept '+tlbl(b.bedM)+' → '+tlbl(b.wakeM):''].filter(Boolean).map(x=>'<span>'+x+'</span>').join('');
  $('plan').innerHTML=planHTML(b,cur);$('plan').style.borderColor=c?BC[c]:'var(--mute)';
  const has=b.rec!=null||b.slp!=null;
@@ -1077,10 +1085,32 @@ const isGym=p=>!['T','W','M','K'].includes(p);
 const planName=k=>{const c=(C().plans||{})[k];return c?c.n:PLANS[k]||k};
 const slug=n=>'x_'+String(n).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,40);
 function exNames(){const m={};const addL=l=>(l||[]).forEach(x=>{if(!m[x[0]])m[x[0]]=x[1]});for(const k in LG_EX)addL(LG_EX[k].list);for(const k in (C().plans||{}))addL(C().plans[k].list);for(const d in S.days)addL(((S.days[d].wo||{}).add));return m}
-function sports(d){const out=[],re=/([a-z_\-]+) (\d+) min/gi;let m;const wk=band(d).wk||'';while((m=re.exec(wk)))out.push({s:m[1].toLowerCase().replace(/_msk$/,''),m:+m[2]});return out}
-function whoopTrain(d){const sp=sports(d),sum={};for(const x of sp)sum[x.s]=(sum[x.s]||0)+x.m;const real=Object.entries(sum).filter(([s,m])=>!/walk|breath|relax|sauna|steam|ice|activity|other/.test(s)&&m>=20).sort((a,b)=>b[1]-a[1]);const walk=Object.entries(sum).filter(([s])=>/walk|hik/.test(s)).reduce((t,[,m])=>t+m,0);return{real,walk}}
+let _exf=null;
+const NOTREAL=/walk|breath|relax|sauna|steam|ice|activity|other|meditat/;
+const STRENGTH=/weight|strength|functional|crossfit|powerlift|calisthen/;
+function sports(d){const out=[],re=/([a-z_\-]+) (\d+) min(?: \(strain ([\d.]+)\))?/gi;let m;const wk=(S.band[d]||{}).wk||'';while((m=re.exec(wk)))out.push({s:m[1].toLowerCase().replace(/_msk$/,''),m:+m[2],st:+m[3]||0,w:1});for(const x of (((S.days[d]||{}).wo||{}).man||[]))out.push({s:x.s,m:+x.m||0,st:0,man:1});return out}
+function firstSeen(){if(_exf)return _exf;const f={};for(const d of Object.keys(S.band).sort()){const re=/([a-z_\-]+) (\d+) min/gi;let m;const wk=S.band[d].wk||'';while((m=re.exec(wk))){const sp=m[1].toLowerCase().replace(/_msk$/,'');if(+m[2]>=20&&!NOTREAL.test(sp)&&!f[sp])f[sp]=d}}return _exf=f}
+function explorerPts(d){if(d<startDate())return 0;const r=band(d).rec;if(r!=null&&r<34)return 0;const f=firstSeen();return Object.keys(f).some(sp=>f[sp]===d&&Object.values(f).some(x=>x<d))?10:0}
+function hardOnRed(d){const r=band(d).rec;if(r==null||r>=34)return false;const sp=sports(d).filter(x=>x.w&&!NOTREAL.test(x.s));return sp.reduce((t,x)=>t+x.st,0)>=10||sp.reduce((t,x)=>t+x.m,0)>=60}
+function whoopTrain(d,onlyBand){const sp=sports(d).filter(x=>!onlyBand||x.w),sum={};for(const x of sp)sum[x.s]=(sum[x.s]||0)+x.m;const real=Object.entries(sum).filter(([s,m])=>!NOTREAL.test(s)&&m>=20).sort((a,b)=>b[1]-a[1]);const walk=Object.entries(sum).filter(([s])=>/walk|hik/.test(s)).reduce((t,[,m])=>t+m,0);return{real,walk}}
 function woDone(d){const pl0=planFor(d),wt=whoopTrain(d);if(wt.real.length)return true;if((pl0.p==='W'||pl0.red)&&wt.walk>=20)return true;const w=(S.days[d]||{}).wo;if(!w)return false;if(w.tennis||w.walk)return true;const pl=planFor(d),list=(EX(pl.p).list||[]).concat(w.add||[]);const n=list.filter(x=>(w.ex||{})[x[0]]&&w.ex[x[0]].d).length;return list.length>0&&n>=Math.ceil(list.length/2)}
+const SPI={tennis:'🎾',weightlifting:'🏋️',running:'🏃',walking:'🚶',swimming:'🏊',cycling:'🚴',yoga:'🧘',pickleball:'🏓',badminton:'🏸',hiit:'🔥',football:'⚽',soccer:'⚽',cricket:'🏏','hiking-rucking':'🥾',squash:'🎾',functional_fitness:'💪'};
+function renderTrWeek(){
+ const t=pd(today()),mon=add(today(),-((t.getDay()+6)%7)),days=[0,1,2,3,4,5,6].map(i=>add(mon,i)).filter(d=>d<=today()),sum={};let str=0;
+ for(const d of days){const seen={};for(const x of sports(d)){if(NOTREAL.test(x.s)&&!/walk/.test(x.s))continue;sum[x.s]=sum[x.s]||{n:0,m:0};sum[x.s].m+=x.m;if(!seen[x.s]&&x.m>=10){sum[x.s].n++;seen[x.s]=1}}if(sports(d).some(x=>STRENGTH.test(x.s)&&x.m>=20)||Object.values(((S.days[d]||{}).wo||{}).ex||{}).some(e=>e.d))str++}
+ const goal=goalsAll().some(g=>['abs','fat','muscle','bench'].includes(g.tpl))?3:2,rows=Object.entries(sum).sort((a,b)=>b[1].m-a[1].m);
+ $('trweek').innerHTML='<div class="row sp"><h2>This week</h2><span class="lbl">Mon – today</span></div>'+
+  '<div class="strg"><b>💪 Strength '+str+' / '+goal+'</b><div class="trk"><i style="width:'+Math.min(100,str/goal*100)+'%;background:'+(str>=goal?'var(--g)':'var(--acc)')+'"></i></div><small>'+(str>=goal?'Strength target done. Muscle is what makes abs show.':'Your goal needs '+goal+' strength sessions a week. Tennis and running burn fat; the gym builds the muscle.')+'</small></div>'+
+  (rows.length?'<div class="mix">'+rows.map(([s,o])=>'<span>'+(SPI[s]||'⚡')+' <b>'+esc(s.replace(/[_-]/g,' '))+'</b> '+o.n+'× · '+o.m+' min</span>').join('')+'</div>':'<p class="lbl" style="margin:6px 0 0">Your WHOOP workouts show up here.</p>');
+}
+$('tr-man').onclick=()=>{
+ const SP=[['tennis','🎾 Tennis'],['weightlifting','🏋️ Gym'],['running','🏃 Running'],['walking','🚶 Walk'],['swimming','🏊 Swim'],['cycling','🚴 Cycling'],['yoga','🧘 Yoga'],['badminton','🏸 Badminton'],['other','⚡ Other']];let sp='running';
+ const o=sheet('<h2>✍️ Log a workout</h2><p class="lbl" style="margin:2px 0 8px">For days you did not wear WHOOP. Self-logged training gets 15 points instead of 25.</p><div class="chips" id="mw-s">'+SP.map(([k,n])=>'<button data-sp="'+k+'" class="'+(k===sp?'on':'')+'">'+n+'</button>').join('')+'</div><label style="display:block;margin-top:10px"><span class="lbl">Minutes</span><input class="inp" id="mw-m" type="number" inputmode="numeric" value="30"></label><button class="btn pink" id="mw-go" style="width:100%;margin-top:12px">Save</button>');
+ o.querySelector('#mw-s').addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;sp=b.dataset.sp;for(const x of o.querySelectorAll('#mw-s button'))x.classList.toggle('on',x===b)});
+ o.querySelector('#mw-go').onclick=()=>{const m=Math.max(1,Math.min(300,num(o.querySelector('#mw-m').value)||0));const v=dayObj(cur);v.wo={...(v.wo||{}),p:(v.wo||{}).p||planFor(cur).p,man:[...(((v.wo||{}).man)||[]),{s:sp,m}]};markDay(cur);const nw=autoQuests(cur);o.remove();toast('Logged: '+sp+' '+m+' min'+(nw.includes('gym')?' · training done ✓':''));if(nw.includes('gym'))confetti(60);render()};
+};
 function renderTrain(){
+ renderTrWeek();
  const pl=planFor(cur),b=band(cur),c=bandC(b.rec),w=(S.days[cur]||{}).wo||{};
  $('trchip').textContent=pl.red?'Recovery day':isGym(pl.p)?planName(pl.p):PLANS[pl.p]||'Mobility';
  if(pl.p==='T'||pl.p==='W'){
@@ -1090,6 +1120,7 @@ function renderTrain(){
  }else{
   const ex=EX(pl.p);
   $('trtitle').textContent=pl.red?'Recovery day (instead of '+planName(pl.from)+')':ex.n;
+  if(hardOnRed(add(cur,-1))&&!(band(cur).rec>=67)&&!pl.red){$('trnote').textContent='⚠️ You trained hard yesterday on a red day. Today: 2 sets of each, same weights, stop 2 reps before failure.'}else
   $('trnote').textContent=pl.red?'Recovery is red, so today is mobility plus an easy walk. Your gym day moves to tomorrow in spirit: don\'t force it.':c==='y'?'Yellow day: do 2 sets instead of 3 on each lift, same weights.':c==='g'?'Green day: full 3 sets, try to beat last time.':'Do 3 sets of each. Log the weight and reps of your last set.';
   $('trlist').innerHTML='<h3 style="margin:0">'+esc(ex?ex.n:'')+'</h3>'+exList(pl.p,w,false)+((w.add||[]).length?'<h3 style="margin:16px 0 0">Added today</h3>'+exList(null,w,false,w.add):'')+(coreGoal()&&!pl.red?'<h3 style="margin:16px 0 0">'+esc(LG_EX.K.n)+' <span class="lbl">+10</span></h3>'+exList('K',w,false):'');
   if(pwOn(cur,'redgym')&&bandC(b.rec)==='r')$('trnote').textContent='🦾 Red-day override is on: normal plan today. Listen to your body and stop if anything hurts.';
@@ -1582,7 +1613,7 @@ function tlItems(d){
  for(const q of active(d)){if(AUTO_HIDE.includes(q.id))continue;const [k,off]=QT[q.id]||[q.b==='m'?'wake':q.b==='n'?'close':'office',q.b==='m'?30:q.b==='n'?50:120];
   const vf=VERIFY.includes(q.id)&&bandOn();out.push({kind:'q',id:q.id,t:mins(dc[k])+off,ic:QE[q.id]||'⭐',n:q.n,sub:vf?'🔒 '+vStatus(q.id,d)+(q.id!=='steps'?' · tap to change time':''):q.t||'',x:q.x,done:!!(v.q||{})[q.id],bonus:!!q.w,area:areaOf(q.id),lock:vf})}
  const pl=planFor(d),tn=pl.p==='T',gy=isGym(pl.p)&&!pl.red;
- out.push({kind:'train',id:'train',t:mins(dc.train),ic:tn?'🎾':gy?'🏋️':pl.red?'🧘':'🚶',n:tn?'Tennis':gy?'Gym: '+planName(pl.p):pl.red?'Recovery: mobility + easy walk':'30-min walk',sub:(()=>{const wt=whoopTrain(d);if(wt.real.length)return 'WHOOP: '+wt.real.map(([s,m])=>s.replace(/[_-]/g,' ')+' '+m+' min').join(' + ')+' ✓';if(wt.walk)return 'WHOOP: walking '+wt.walk+' min'+(wt.walk>=20&&(pl.p==='W'||pl.red)?' ✓':'');return gy?'WHOOP ticks it when you train · tap to log exercises':'WHOOP ticks it for you, or tap'})(),x:25,done:!!(v.q||{}).gym,area:'health'});
+ out.push({kind:'train',id:'train',t:mins(dc.train),ic:tn?'🎾':gy?'🏋️':pl.red?'🧘':'🚶',n:tn?'Tennis':gy?'Gym: '+planName(pl.p):pl.red?'Recovery: mobility + easy walk':'30-min walk',sub:(()=>{const wt=whoopTrain(d);if(wt.real.length){const wb=whoopTrain(d,1).real.length;return (wb?'WHOOP: ':'Self-logged: ')+wt.real.map(([s,m])=>s.replace(/[_-]/g,' ')+' '+m+' min').join(' + ')+' ✓'+(explorerPts(d)?' · 🧭 new activity +10':'')}if(wt.walk)return 'WHOOP: walking '+wt.walk+' min'+(wt.walk>=20&&(pl.p==='W'||pl.red)?' ✓':'');return gy?'WHOOP ticks it when you train · tap to log exercises':'WHOOP ticks it for you, or tap'})(),x:25,done:!!(v.q||{}).gym,area:'health'});
  for(const [m,n,k,off,ic] of [['b','Breakfast','train',100,'🥣'],['l','Lunch','lunch',0,'🍛'],['s','Snack','snack',0,'🍎'],['d','Dinner','dinner',-5,'🥗']]){
   const its=(v.food||[]).filter(f=>f.m===m);out.push({kind:'meal',id:'meal_'+m,m,t:mins(dc[k])+off,ic,n,sub:its.length?its.map(f=>f.n.split(' (')[0]).slice(0,3).join(', '):'Tap for meal ideas',x:0,done:its.length>0,area:'health'})}
  return out.sort((a,b)=>a.t-b.t);
