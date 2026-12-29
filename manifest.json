@@ -1,7 +1,7 @@
 {
  "name": "Life Game",
  "short_name": "Life Game",
- "description": "Neer's daily life game: quests, food, training, body reports and rewards.",
+ "description": "A daily life game: quests, food, training, body reports and rewards.",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",
@@ -9,7 +9,17 @@
  "background_color": "#fbfbf2",
  "theme_color": "#2a0f3d",
  "icons": [
-  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
  ]
 }
