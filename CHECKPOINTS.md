@@ -5,4 +5,4 @@ Each checkpoint is live and complete on its own. Work can stop after any of them
 - [x] 2. Quit habits: urges, slips, triggers. Day planner, night check-in, welcome back, holiday mode
 - [x] 3. Weekly review, mood, insights, badges, export
 - [x] 4. Any band or no band: app and Google script, calendar reminders
-- [ ] 5. Full test with real data
+- [x] 5. Full test with real data
