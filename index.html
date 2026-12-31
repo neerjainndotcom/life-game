@@ -151,7 +151,7 @@ section{animation:fade .3s ease}
  <div id="hcome"></div>
  <div id="upnext"></div>
  <div id="hstrip"></div>
- <div class="tlhead"><h2>My day</h2><button class="lnk" id="tl-done"></button></div>
+ <div class="tlhead"><h2>My day</h2><span class="row" style="gap:14px"><button class="lnk" id="tl-done"></button><button class="lnk" id="td-add">+ Task</button></span></div>
  <div id="timeline"></div>
  <div class="card" id="goalMini" hidden></div>
  <div class="card" id="month"></div>
@@ -597,6 +597,8 @@ html[data-theme=calm] .hlive{background:#1d1d1f}.hlive .n{font-size:34vw;font-we
 .hnote{background:var(--tint);border-radius:14px;padding:10px 12px;font-weight:700;font-size:14px;margin-top:10px}.hnote small{display:block;color:var(--mute);font-weight:600;margin-top:2px}
 .hcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}.hcal span{aspect-ratio:1;display:grid;place-items:center;border-radius:9px;background:var(--land);font-size:12.5px;font-weight:800}.hcal .hd,.hcal .hv,.hcal .hf{color:#fff}.hcal em{font-style:normal;font-size:11px;font-weight:700;color:var(--mute);text-align:center}
 .bnav button[hidden]{display:none}
+.ubr{width:200px;height:200px;border-radius:50%;margin:26px auto;display:grid;place-items:center;background:rgba(255,255,255,.14);animation:ubr 10s ease-in-out infinite;font-weight:900;font-size:20px}@keyframes ubr{0%,100%{transform:scale(.72)}40%{transform:scale(1.08)}}
+.moods button{font-size:24px;flex:1;padding:6px}.jq button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .bnav button{font-size:11.5px}
 
 .offday{background:var(--tint);border-radius:14px;padding:10px 12px;margin:12px 0 0;font-weight:700;font-size:14px}
@@ -789,7 +791,7 @@ async function push(){
 addEventListener('online',()=>{pull()});addEventListener('offline',syncUI);
 setInterval(()=>{if(M.dd.length||M.dr.length||M.cd||TD.length)push()},60000);
 setInterval(()=>{if(tab==='team'&&document.visibilityState==='visible'&&coOn()&&!document.querySelector('.sheet'))teamPull()},45000);
-const hasData=v=>v&&(Object.values(v.q||{}).some(Boolean)||(v.food||[]).length||v.wo||v.bm||Object.keys(v.hb||{}).length);
+const hasData=v=>v&&(Object.values(v.q||{}).some(Boolean)||(v.food||[]).length||v.wo||v.bm||Object.keys(v.hb||{}).length||(v.td||[]).length||v.nc);
 function tmin(v){if(v==null||v==='')return null;const s=String(v);let m=s.match(/^(\d{1,2}):(\d{2})/);if(m)return{m:+m[1]*60+ +m[2]};m=s.match(/^1899-12-\d\dT(\d{2}):(\d{2})/);if(m)return{u:+m[1]*60+ +m[2]};return null}
 function bedWake(o){const b=tmin(o['Bed time']),w=tmin(o['Wake time']);if(!b&&!w)return{};if((w&&w.m!=null)||(b&&b.m!=null))return{bedM:b?b.m:null,wakeM:w?w.m:null};
  const fix=x=>((x%1440)+1440)%1440;let off=0;if(w)for(const c of [-480,-420,-300,-360,0,60,330,353]){const t=fix(w.u+c);if(t>=180&&t<=720){off=c;break}}
@@ -896,8 +898,8 @@ function msHit(g,ms){const T=GT[g.tpl]||g;if(T.metric==='manual')return !!ms.don
 const goalsAll=()=>C().big||[];
 function goalPtsTotal(){let s=0;for(const g of goalsAll())for(const m of g.ms||[])if(msHit(g,m))s+=(+m.pts||0);return s}
 const coreGoal=()=>goalsAll().some(g=>(GT[g.tpl]||{}).core);
-function streak(){let d=today(),n=0;if(doneRatio(d)<.5)d=add(d,-1);while(doneRatio(d)>=.5){n++;d=add(d,-1)}return n}
-function bestStreak(){const k=Object.keys(S.days).sort();let b=0,c=0,p=null;for(const d of k){if(doneRatio(d)>=.5){c=(p&&add(p,1)===d)?c+1:1;b=Math.max(b,c);p=d}else{c=0;p=null}}return b}
+function streak(){let d=today(),n=0;if(doneRatio(d)<.5)d=add(d,-1);while(doneRatio(d)>=.5||isAway(d)){if(doneRatio(d)>=.5)n++;d=add(d,-1)}return n}
+function bestStreak(){const k=Object.keys(S.days).sort();let b=0,c=0,p=null;for(const d of k){if(doneRatio(d)>=.5){c=(p&&add(p,1)===d)?c+1:1;b=Math.max(b,c);p=d}else if(isAway(d)&&p)p=d;else{c=0;p=null}}return Math.max(b,streak())}
 const bandC=r=>r==null?null:r>=67?'g':r>=34?'y':'r';
 const BC={g:'var(--g)',y:'var(--y)',r:'var(--r)'};
 const count=id=>Object.values(S.days).filter(v=>(v.q||{})[id]).length;
@@ -1032,7 +1034,7 @@ const stepGoal=()=>APPLE?(+C().stepGoal||7000):tune().steps?10000:8000;
 function noRec(id,d){const t=today(),late=nowMin()>=720,n=add(d,1);if(id==='wake')return band(d).wakeM==null&&(d<t||late);if(id==='t_bed')return (S.band[n]||{}).bedM==null&&(n<t||(n===t&&late));if(id==='steps')return d<t&&band(d).str==null&&band(d).steps==null;return false}
 const lockQ=(id,d)=>VERIFY.includes(id)&&bandOn()&&!noRec(id,d);
 /* late WHOOP data: re-check the last 7 days, not only yesterday */
-function autoWeek(){const t=today(),s0=startDate();for(let i=7;i>=0;i--){const d=add(t,-i);if(i<2||(d>=s0&&S.days[d]))try{autoQuests(d,i>1)}catch(e){}}}
+function autoWeek(){const t=today(),s0=startDate();for(let i=7;i>=0;i--){const d=add(t,-i);if(i<2||(d>=s0&&(S.days[d]||S.band[d])))try{autoQuests(d,i>1)}catch(e){}}}
 function vStatus(id,d){const b=band(d),nb=S.band[add(d,1)]||{};
  if(noRec(id,d))return'No WHOOP record for this. Tap if you did it';
  if(id==='wake'){const lim=limits(d).w;return b.wakeM!=null?'WHOOP: woke at '+tlbl(b.wakeM)+(b.wakeM>lim?' · needed by '+tlbl(lim):' ✓'):'WHOOP checks your wake time'}
@@ -1058,7 +1060,7 @@ function autoQuests(d,keep){
 }
 function qHTML(q,v){const on=!!(v.q||{})[q.id],at=(v.at||{})[q.id],ps=(v.pass||{})[q.id];const sub=on&&ps?'<small class="at">'+esc((SH[ps]||{}).ic||'🎟️')+' Pass used</small>':on&&at?'<small class="at">Done at '+esc(fmtT(at))+'</small>':q.t?'<small>'+esc(q.t)+'</small>':'';return '<label class="q'+(on?' done':'')+'"><input type="checkbox" data-q="'+esc(q.id)+'"'+(on?' checked':'')+(q.auto?' disabled':'')+'><span class="t"><span>'+esc(q.n)+'</span>'+sub+'</span><span class="x">+'+q.x+'</span></label>'}
 function renderToday(){
- renderCo();renderWhoop();renderMonth();renderGoalMini();renderPwBar();renderSetup();renderHstrip();renderTimeline();updDock();return;
+ renderCo();renderWhoop();renderMonth();renderGoalMini();renderPwBar();renderSetup();renderCome();renderHstrip();renderTimeline();updDock();return;
  const v=S.days[cur]||{q:{}},a=active(cur),p=phase();
  if(!Object.keys(open).length)open[curBlock()]=true;
  $('blocks').innerHTML=['m','d','f','n'].map(b=>{
@@ -1893,7 +1895,7 @@ const hUnit=h=>hist(h).wk?'week':'day';
 function hMile(id){const h=H(id);if(!h)return'';const n=hist(h).done,won=h.won||{},add_=HMS.filter(([m])=>n>=m&&!won[m]),rm=Object.keys(won).filter(m=>n<+m);if(!add_.length&&!rm.length)return'';
  editCfg(c=>{c.habits=c.habits.map(x=>{if(x.id!==id)return x;const w={...(x.won||{})};for(const m of rm)delete w[m];for(const [m,p,q] of add_)w[m]=[Date.now(),p,Math.round((+x.rs||0)*q)];return{...x,won:w}})});
  if(!add_.length)return'';const [m,p,q]=add_[add_.length-1];return HMN[m]+' '+m+' days of '+h.n+' · +'+p+' points'+(h.rs?' and '+hRs(h.rs*q):'')}
-const hDayPts=d=>{const v=S.days[d]||{};let x=0;for(const k in v.hb||{})x+=+v.hb[k].x||0;return Math.min(120,x)};
+const hDayPts=d=>{const v=S.days[d]||{};let x=0;for(const k in v.hb||{})x+=+v.hb[k].x||0;return Math.min(120,x)+ugPts(d)+tdPts(d)+((v.nc||{}).b?10:0)+((v.rv||{}).p||0)};
 const hWonPts=()=>(+(C().hOld||{}).x||0)+hAll().reduce((s,h)=>s+Object.values(h.won||{}).reduce((a,w)=>a+(+w[1]||0),0),0);
 /* reward money: a promise to yourself, kept in one place */
 function hWallet(){let e=+(C().hOld||{}).r||0,f=0;for(const d in S.days){const b=S.days[d].hb;if(b)for(const k in b)e+=+b[k].r||0}for(const h of hAll()){for(const w of Object.values(h.won||{}))e+=+w[2]||0;if(h.fn)f+=hist(h).miss*h.fn}
@@ -1978,7 +1980,7 @@ function habTap(id,D,el){const h=H(id);if(!h)return;if(D>today()||D<h.s){habShee
  if(h.ty==='y'){const on=!hrec(h,D);hDone(h,D,setRec(h,D,on?1:null),el);return}
  logSheet(id,D)}
 const bandHas=(h,D)=>{const b=band(D);return h.au==='steps'?b.steps!=null:h.au==='sleep'?b.slp!=null:h.au==='train'?bandOn():h.au==='prot'};
-function hAfter(){bust();header();if(tab==='habits')renderHabits();else if(tab==='today'){renderHstrip();renderTimeline();updDock()}}
+function hAfter(){bust();header();if(tab==='habits')renderHabits();else if(tab==='today'){renderCome();renderHstrip();renderTimeline();updDock()}}
 function hDone(h,D,r,el){hAfter();
  if(r.now==='d'&&r.was!=='d'){const x=(hrec(h,D)||{}).x||0;if(el&&el.isConnected!==false){try{burst(el,40);flyPoints(el,x)}catch(e){}}tone([660,880],.09);toast(r.msg||[h.n+' done ✓','+'+x+(h.rs?' · '+hRs(h.rs):''),hist(h).st>1?'🔥 '+hist(h).st:''].filter(Boolean).join(' · '));if(r.msg)setTimeout(()=>{confetti(200);tone([523,659,784,1047],.18)},300)}
  else if(r.now==='m'&&r.was!=='m')toast('Small version done. The streak lives 🌱');
@@ -2020,7 +2022,7 @@ const hStage=s=>s>=90?['🌳','Automatic. It runs by itself now.']:s>=65?['🌿'
 function habSheet(id){const h=H(id);if(!h)return;const o_=hist(h),t=today(),u=hUnit(h),sg=hStage(o_.str),nx=HMS.find(([m])=>!(h.won||{})[m]),T=h.e?dn(h.s,h.e)+1:0,el_=Math.max(0,Math.min(T||1e9,dn(h.s,t)+1)),ttl=h.e&&h.ty==='c'&&!h.up&&(h.f||{k:'d'}).k==='d'?T*h.t:0;
  const bw=o_.wd.map((x,i)=>[DAYN[i],x[1]?x[0]/x[1]:null,x[1]]),B_=x=>'<div><b>'+x[0]+'</b><small>'+x[1]+'</small></div>';
  const o=sheet('<div style="--c:'+hC(h)+'"><div class="row sp"><h2>'+h.ic+' '+esc(h.n)+'</h2><button class="lnk" data-a="edit">Edit</button></div><p class="lbl" style="margin:2px 0 0">'+esc([gTxt(h,t),fTxt(h),h.tm?tlbl(mins(h.tm)):'',h.an?'after '+h.an:'',HTY[h.ty]].filter(Boolean).join(' · '))+'</p>'+(h.why?'<p class="hnote">💡 '+esc(h.why)+'</p>':'')+(h.arc?'<p class="hnote">Stopped on '+fmtD(h.arc)+'</p>':'')+
- '<div class="hst">'+[[h.ty==='q'?esc(hFree(h).replace('Free for ','')):'🔥 '+o_.st,h.ty==='q'?'Free right now':'Streak, '+u+'s'],[o_.best,'Best streak, '+u+'s'],[(o_.pct??'–')+(o_.pct!=null?'%':''),'Kept so far'],[o_.done,h.ty==='q'?'Clean days confirmed':'Days done'],h.ty==='c'||h.ty==='m'?[fmt(o_.tot),h.ty==='m'?'Total minutes':'Total '+esc(h.un||'')]:[o_.miss,h.ty==='q'?'Slips':'Missed'],[hRs(o_.mny+Object.values(h.won||{}).reduce((a,w)=>a+(+w[2]||0),0)),'Money earned']].map(B_).join('')+'</div>'+
+ '<div class="hst">'+[[h.ty==='q'?esc(hFree(h).replace('Free for ','')):'🔥 '+o_.st,h.ty==='q'?'Free right now':'Streak, '+u+'s'],h.ty==='q'?[Math.max(+h.bst||0,Math.floor(Math.max(0,Date.now()-(h.ls||h.s0||pd(h.s)))/864e5)),'Longest free, days']:[o_.best,'Best streak, '+u+'s'],[(o_.pct??'–')+(o_.pct!=null?'%':''),'Kept so far'],[o_.done,h.ty==='q'?'Clean days confirmed':'Days done'],h.ty==='c'||h.ty==='m'?[fmt(o_.tot),h.ty==='m'?'Total minutes':'Total '+esc(h.un||'')]:[o_.miss,h.ty==='q'?'Slips':'Missed'],[hRs(o_.mny+Object.values(h.won||{}).reduce((a,w)=>a+(+w[2]||0),0)),'Money earned']].map(B_).join('')+'</div>'+
  '<div class="hnote">'+sg[0]+' Habit strength '+o_.str+'%<div class="hbar" style="margin:6px 0"><i style="width:'+o_.str+'%"></i></div><small>'+sg[1]+'</small></div>'+
  (h.e?'<div class="hnote">🏁 '+(h.s>t?'Starts '+fmtD(h.s):'Day '+el_+' of '+T+' · '+Math.max(0,dn(t,h.e))+' to go')+(ttl?'<small>'+fmt(o_.tot)+' of '+fmt(ttl)+' '+esc(h.un||'')+' · finishes '+fmtD(h.e,{day:'numeric',month:'short',year:'numeric'})+'</small>':'<small>Finishes '+fmtD(h.e,{day:'numeric',month:'short',year:'numeric'})+'</small>')+'<div class="hbar" style="margin-top:6px"><i style="width:'+(h.s>t?0:Math.min(100,o_.done/T*100))+'%"></i></div></div>':'')+
  (nx?'<p class="lbl" style="margin:10px 0 0">Next prize: '+HMN[nx[0]]+' at '+nx[0]+' days done ('+Math.max(0,nx[0]-o_.done)+' more) · +'+nx[1]+' points'+(h.rs?' and '+hRs(h.rs*nx[2]):'')+'</p>':'')+
@@ -2075,7 +2077,7 @@ function habForm(p,isNew){
   else if(d.save!=null){if(!h.n){toast('Give it a name');b.querySelector('#hf-n').focus();return}if(h.f.k==='w'&&!(h.f.d||[]).length){toast('Pick at least one day');return}if(['c','m'].includes(h.ty)&&!(h.t>0)){toast('How much in a day?');return}if(h.ty==='l'&&h.t==null)h.t=0;if(h.e&&h.e<h.s)delete h.e;if(h.mini&&h.mini>=h.t)delete h.mini;
    if(nw){h.id='h'+Date.now().toString(36);h.at=Date.now();if(h.ty==='q')h.s0=h.s>today()?pd(h.s).getTime():Date.now()}
    const was=nw?null:H(h.id);if(was&&JSON.stringify(was.f)!==JSON.stringify(h.f)&&was.s<today())h.old=[...(was.old||[]).filter(z=>z.u!==today()),{u:today(),f:was.f}].slice(-12);
-   if(was){h.won=was.won;h.ls=was.ls;if(!h.won)delete h.won;if(!h.ls)delete h.ls}
+   if(was){h.won=was.won;h.ls=was.ls;if(was.bst)h.bst=was.bst;if(!h.won)delete h.won;if(!h.ls)delete h.ls}
    editCfg(c=>{c.habits=nw?[...(c.habits||[]),h]:c.habits.map(z=>z.id===h.id?h:z)});if(!nw)hMile(h.id);autoHab(today());o.remove();if(nw){confetti(80);tone([523,659,784],.12);toast(h.n+(h.s>today()?' starts '+fmtD(h.s,{day:'numeric',month:'short'}):' added')+' ✓')}if(tab!=='habits'&&nw)go('habits');else hAfter()}})}
 function habIdeas(){const gs=[...new Set(HT.map(x=>x[7]))],have=new Set(hLive().map(h=>h.n));const o=sheet('<h2>Ready habits</h2><p class="lbl">Tap one. You can change everything before you start.</p>'+gs.map(g=>'<h3 style="margin:16px 0 2px">'+g+'</h3>'+HT.map((x,i)=>x[7]!==g?'':'<button class="htp" data-i="'+i+'"><span style="font-size:22px">'+x[0]+'</span><span class="t">'+esc(x[1])+(have.has(x[1])?' ✓':'')+'<small>'+esc([x[3]==='q'?'Quit':x[3]==='l'?'Max '+x[4]+' '+x[5]:x[3]==='m'?x[4]+' min':x[3]==='c'?fmt(x[4])+' '+x[5]:'',fTxt({f:x[6].f}),x[6].au?'ticks itself':''].filter(Boolean).join(' · '))+'</small></span><span>＋</span></button>').join('')).join(''));
  o.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const [ic,n,a,ty,t,un,ex]=HT[+b.dataset.i];o.remove();habForm({ic,n,a,ty,t:t||undefined,un,...JSON.parse(JSON.stringify(ex)),x:ty==='q'?15:10})})}
@@ -2087,6 +2089,97 @@ $('habits').addEventListener('click',e=>{const b=e.target.closest('button');if(b
  const r=e.target.closest('[data-h]');if(!r)return;if(e.target.closest('[data-hgo]'))habTap(r.dataset.h,hD,e.target.closest('[data-hgo]'));else habSheet(r.dataset.h)});
 $('habits').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='h-q')$('h-add').click()});
 $('hstrip').addEventListener('click',e=>{const b=e.target.closest('[data-hs]');if(b)habTap(b.dataset.hs,cur,b)});
+
+/* ================= QUITTING: clean time, urges, slips, triggers ================= */
+const TRG=['Bored','Stressed','Tired','With people','After food','Phone in hand','Angry','Just habit'];
+const hUg=id=>{const L=[];for(const d in S.days)for(const u of S.days[d].ug||[])if(u.h===id)L.push(u);return L};
+function quitSheet(id,D){const h=H(id),r=hrec(h,D),o_=hist(h),U=hUg(id),won=U.filter(u=>u.ok).length,free=Math.max(0,Date.now()-(h.ls||h.s0||pd(h.s))),dy=Math.floor(free/864e5);
+ const o=sheet('<div style="--c:'+hC(h)+'"><div class="row sp"><h2>'+h.ic+' '+esc(h.n)+'</h2><button class="lnk" data-z="info">Details</button></div><div class="hbig"><b>'+dy+'</b><span> day'+(dy===1?'':'s')+' free</span></div><p class="lbl" style="text-align:center;margin:0">'+(h.mo?hRs(dy*h.mo)+' not spent · ':'')+(U.length?won+' of '+U.length+' urges beaten':'Every urge passes in a few minutes')+'</p>'+
+ (h.ins?'<p class="hnote">When the urge comes, I will '+esc(h.ins)+'.</p>':'')+
+ '<button class="btn alt" data-z="urge" style="width:100%;margin-top:12px;min-height:56px;border-color:var(--c)">🌊 I have an urge right now</button>'+
+ (r&&r.k==='f'?'<p class="hnote">Slip noted'+(r.w?': '+esc(r.w):'')+'. The next clean day starts now.</p><button class="lnk" data-z="undo" style="margin-top:8px">That was a mistake, undo</button>':
+ (r?'<p class="hnote">✅ '+(D===today()?'Today':'Yesterday')+' is marked clean.</p>':'<button class="btn pink" data-z="clean" style="width:100%;margin-top:8px">✅ '+(D===today()?'Clean today':'Yesterday was clean')+'</button>')+'<button class="lnk" data-z="slip" style="margin-top:12px">I slipped</button>')+'</div>');
+ o.addEventListener('click',e=>{const z=(e.target.closest('[data-z]')||{dataset:{}}).dataset.z;if(!z)return;o.remove();
+  if(z==='info')habSheet(id);else if(z==='urge')urgeRun(id);else if(z==='slip')slipSheet(id,D);
+  else if(z==='clean')hDone(h,D,setRec(h,D,'clean'),null);
+  else if(z==='undo'){setRec(h,D,null);editCfg(c=>{c.habits=c.habits.map(x=>{if(x.id!==id)return x;const y={...x};if(y.lsp)y.ls=y.lsp;else delete y.ls;delete y.lsp;return y})});hAfter()}})}
+const slipQuiet=(id,D)=>{setRec(H(id),D,'slip');const at=D===today()?Date.now():pd(add(D,1)).getTime();editCfg(c=>{c.habits=c.habits.map(x=>x.id===id?{...x,lsp:x.ls||0,bst:Math.max(+x.bst||0,Math.floor(Math.max(0,at-(x.ls||x.s0||pd(x.s)))/864e5)),ls:at}:x)})};
+function slipSheet(id,D){const h=H(id),o_=hist(h);let w='';const o=sheet('<h2>One slip is not the end</h2><p class="lbl" style="margin:4px 0 0">'+(o_.done?'You already have '+o_.done+' clean day'+(o_.done===1?'':'s')+'. They stay.':'You noticed it. That is the first step.')+' What was going on? It helps next time.</p><div class="hseg" style="margin-top:12px">'+TRG.map(x=>'<button data-w="'+x+'" aria-pressed="false">'+x+'</button>').join('')+'</div><div class="hl2"><span>Next time I will…</span><input class="inp" id="sl-i" maxlength="80" value="'+esc(h.ins||'')+'" placeholder="drink water and walk 5 minutes"></div><button class="btn pink" id="sl-s" style="width:100%;margin-top:12px">Save and start again</button>');
+ o.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b){w=b.dataset.w;for(const x of o.querySelectorAll('[data-w]'))x.setAttribute('aria-pressed',x===b);return}
+  if(e.target.id==='sl-s'){const i=o.querySelector('#sl-i').value.trim(),at=D===today()?Date.now():pd(add(D,1)).getTime();setRec(h,D,'slip',{w});editCfg(c=>{c.habits=c.habits.map(x=>x.id===id?{...x,lsp:x.ls||0,bst:Math.max(+x.bst||0,Math.floor(Math.max(0,at-(x.ls||x.s0||pd(x.s)))/864e5)),ls:at,...(i?{ins:i}:{})}:x)});o.remove();toast('Fresh start. You know the trigger now 💪');hAfter()}})}
+function urgeRun(id){const h=H(id),t0=Date.now(),L=300;wakeOn();const o=document.createElement('div');o.className='hlive sheet_';o.innerHTML='<p>This urge is a wave. It rises, then it falls. Just wait it out.</p><div class="ubr"><span id="ub"></span></div><p id="ut" style="font-size:22px"></p>'+(h.ins?'<p>👉 '+esc(h.ins[0].toUpperCase()+h.ins.slice(1))+'</p>':'')+'<div class="row"><button class="btn" id="un">I slipped</button><button class="btn pink" id="uy">It passed 💪</button></div>';document.body.appendChild(o);
+ const dr=()=>{const s=Math.floor((Date.now()-t0)/1000),l=Math.max(0,L-s);o.querySelector('#ub').textContent=s%10<4?'Breathe in':'Breathe out';o.querySelector('#ut').textContent=l?Math.floor(l/60)+':'+String(l%60).padStart(2,'0'):'You made it through 🎉'};dr();const iv=setInterval(()=>{if(!o.isConnected){clearInterval(iv);wakeOff();return}dr()},1000);
+ const log=k=>{const v=dayObj(today());v.ug=[...(v.ug||[]),{h:id,t:t0,ok:k?1:0}].slice(-20);markDay(today());o.remove()};
+ o.querySelector('#uy').onclick=()=>{log(1);confetti(100);tone([523,659,784],.15);toast('Urge beaten · +5 💪');const s=sheet('<h2>What set it off?</h2><div class="hseg" style="margin-top:10px">'+TRG.map(x=>'<button data-w="'+x+'">'+x+'</button>').join('')+'</div>');s.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const v=dayObj(today()),u=v.ug[v.ug.length-1];if(u){u.w=b.dataset.w;markDay(today())}s.remove()});hAfter()};
+ o.querySelector('#un').onclick=()=>{log(0);slipSheet(id,today())}}
+const ugPts=d=>Math.min(15,5*((S.days[d]||{}).ug||[]).filter(u=>u.ok).length);
+function hMore(h,o_){let x='';
+ if(h.ty==='q'){const U=hUg(h.id),c={};for(const u of U)if(u.w)c[u.w]=(c[u.w]||0)+1;for(const d in S.days){const r=((S.days[d].hb||{})[h.id])||{};if(r.k==='f'&&r.w)c[r.w]=(c[r.w]||0)+1}const L=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  x+='<h3 style="margin:14px 0 6px">What sets it off</h3>'+(L.length?L.map(([n,k])=>'<div class="row sp" style="padding:5px 0"><span>'+esc(n)+'</span><b>'+k+' time'+(k>1?'s':'')+'</b></div>').join(''):'<p class="lbl" style="margin:0">Use the urge button. The app will show your pattern here.</p>')+(h.mo?'<p class="hnote">💸 '+hRs(Math.floor(Math.max(0,Date.now()-(h.ls||h.s0||pd(h.s)))/864e5)*h.mo)+' not spent since the last slip</p>':'')}
+ else{const T_=[];for(const d in o_.map){const r=hrec(h,d);if(r&&r.t&&r.k==='d'){const q=new Date(r.t);if(ds(new Date(r.t-3*36e5))===d)T_.push(q.getHours()*60+q.getMinutes())}}
+  if(T_.length>=5){T_.sort((a,b)=>a-b);const md=T_[Math.floor(T_.length/2)],q1=T_[Math.floor(T_.length/4)],q3=T_[Math.floor(T_.length*3/4)];x+='<p class="hnote">⏰ You usually do it around '+tlbl(md)+'.<small>'+(q3-q1<=90?'Steady time. That builds the habit faster.':'The time moves a lot. Tie it to one thing you do every day.')+'</small>'+(!h.tm&&q3-q1<=90?'<button class="lnk" data-a="edit" style="margin-top:4px">Set this time</button>':'')+'</p>'}}
+ return x}
+
+/* ================= DAY PLANNER: one-time tasks inside My day ================= */
+const TDL=d=>((S.days[d]||{}).td||[]);
+const tdPts=d=>Math.min(25,5*TDL(d).filter(t=>t.dn).length);
+function tdSet(d,fn){const v=dayObj(d);v.td=fn([...(v.td||[])]);markDay(d)}
+function planItems(d){return TDL(d).map((t,i)=>({kind:'td',id:t.id,t:t.tm?mins(t.tm):mins(dayCfg().office)+15+i,ic:t.p?'⭐':'📌',n:t.n,sub:t.tm?'':(t.p?'Top task':'Any time today'),x:5,done:!!t.dn,area:'business'}))}
+function planTap(id,el){const t=TDL(cur).find(x=>x.id===id);if(!t)return;if(cur!==today()&&strict()){toast('⏳ This day is closed');return}const on=!t.dn;tdSet(cur,L=>L.map(x=>x.id===id?(on?{...x,dn:Date.now()}:(({dn,...y})=>y)(x)):x));if(on){try{burst(el,30);flyPoints(el,5)}catch(e){}tone([660,880],.08);toast('Done ✓ '+t.n)}header();renderTimeline();updDock();celebrate()}
+function parseTask(s){let t=' '+s+' ',d=today(),tm='',m;for(const [a,b] of [[/परसों/g,' parso '],[/कल/g,' kal '],[/आज/g,' aaj '],[/सुबह/g,' subah '],[/शाम/g,' shaam '],[/रात/g,' raat '],[/दोपहर/g,' dopahar '],[/बजे/g,' baje ']])t=t.replace(a,b);
+ if(/\b(day after tomorrow|parso)\b/i.test(t)){d=add(d,2);t=t.replace(/\b(day after tomorrow|parso)\b/i,' ')}else if(/\b(tomorrow|kal)\b/i.test(t)){d=add(d,1);t=t.replace(/\b(tomorrow|kal)\b/i,' ')}else t=t.replace(/\b(today|aaj)\b/i,' ');
+ if(m=t.match(/\b(?:at\s+)?(subah|shaam|raat|dopahar|morning|evening|night)?\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|baje)\b/i)){let h=+m[1+1];const w=(m[1]||'').toLowerCase(),z=m[4].toLowerCase();if(h<12&&(z==='pm'||/shaam|raat|dopahar|evening|night/.test(w)||(z==='baje'&&!w&&h<8)))h+=12;if(z==='am'&&h===12)h=0;if(h<24){tm=String(h).padStart(2,'0')+':'+(m[3]||'00');t=t.replace(m[0],' ')}}
+ return{d,tm,n:t.replace(/\s+/g,' ').trim()}}
+function tdSheet(D){let d=D||today();const o=sheet('<div id="td-b"></div>'),b=o.querySelector('#td-b');
+ const dr=f=>{const L=TDL(d);b.innerHTML='<h2>📌 Plan my day</h2><div class="hseg" style="margin:8px 0">'+[0,1,2].map(i=>{const x=add(today(),i);return'<button data-d="'+x+'" aria-pressed="'+(x===d)+'">'+(i===0?'Today':i===1?'Tomorrow':fmtD(x))+'</button>'}).join('')+'<input class="inp" type="date" id="td-d" value="'+d+'" min="'+today()+'" style="width:auto;flex:1;min-width:130px" aria-label="Another day"></div><div class="hq"><input class="inp" id="td-n" maxlength="90" placeholder="Call Ramesh at 4 pm" autocomplete="off" enterkeyhint="done"><button class="btn pink" id="td-a">Add</button></div>'+
+  (L.length?L.map(t=>'<div class="jq"><button data-t="'+t.id+'" aria-label="Done"'+(t.dn?' style="background:var(--g);color:#fff;border-color:var(--g)"':'')+'>'+(t.dn?'✓':'○')+'</button><span class="t"'+(t.dn?' style="opacity:.55;text-decoration:line-through"':'')+'>'+esc(t.n)+'<small>'+(t.tm?tlbl(mins(t.tm)):'Any time')+'</small></span><button data-p="'+t.id+'" aria-label="Top task">'+(t.p?'⭐':'☆')+'</button><button data-m="'+t.id+'" aria-label="Move or delete">⋯</button></div>').join(''):'<p class="lbl" style="margin:14px 0">Nothing planned. Three clear tasks beat a list of fifteen.</p>')+(L.filter(t=>t.p).length>3?'<p class="hnote">More than 3 stars. Pick the 3 that matter most.</p>':'');if(f)setTimeout(()=>{const i=b.querySelector('#td-n');if(i)i.focus()},50)};
+ dr();const addT=()=>{const s=b.querySelector('#td-n').value.trim();if(!s)return;const p=parseTask(s);if(!p.n){toast('What is the task?');return}const x=p.d!==today()?p.d:d;tdSet(x,L=>[...L,{id:'t'+Date.now().toString(36)+L.length,n:p.n[0].toUpperCase()+p.n.slice(1),...(p.tm?{tm:p.tm}:{})}]);if(x!==d){toast('Added for '+(x===add(today(),1)?'tomorrow':fmtD(x))+' ✓');d=x}dr(true);if(tab==='today')renderTimeline()};
+ b.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='td-n')addT()});b.addEventListener('change',e=>{if(e.target.id==='td-d'&&e.target.value>=today()){d=e.target.value;dr()}});
+ b.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const q=x.dataset;if(q.d){d=q.d;dr()}else if(x.id==='td-a')addT();else if(q.t){if(d!==today()){toast('It opens on '+fmtD(d));return}cur=today();planTap(q.t,x);dr()}else if(q.p){tdSet(d,L=>L.map(t=>t.id===q.p?{...t,p:t.p?0:1}:t));dr();if(tab==='today')renderTimeline()}
+  else if(q.m){const t=TDL(d).find(z=>z.id===q.m),s=sheet('<h2>'+esc(t.n)+'</h2><div class="hl2"><span>Time</span><input class="inp" type="time" id="tm-t" value="'+(t.tm||'')+'"></div><button class="btn pink" data-k="s" style="width:100%;margin-top:10px">Save time</button><div class="hgrid"><button class="btn alt" data-k="1">Tomorrow</button><button class="btn alt" data-k="7">Next week</button><button class="btn alt" data-k="x">🗑️ Delete</button></div>');
+   s.addEventListener('click',e=>{const k=(e.target.closest('[data-k]')||{dataset:{}}).dataset.k;if(!k)return;const tm=s.querySelector('#tm-t').value;if(k==='s')tdSet(d,L=>L.map(z=>{if(z.id!==t.id)return z;const y={...z};if(tm)y.tm=tm;else delete y.tm;return y}));else{tdSet(d,L=>L.filter(z=>z.id!==t.id));if(k!=='x')tdSet(add(d,+k),L=>[...L,(({dn,...y})=>y)(t)])}s.remove();dr();if(tab==='today')renderTimeline()})}})}
+
+/* ================= NIGHT CHECK-IN: everything open, on one card ================= */
+const MOOD=['😞','😕','😐','🙂','😄'];
+const nOpen=D=>hToday(D).filter(h=>!hrec(h,D)&&!(h.au&&bandHas(h,D))&&!hSt(h,D).ok);
+function nightSheet(D){const L=hToday(D).filter(h=>!(h.au&&bandHas(h,D))),isT=D===today(),nx=add(today(),isT?1:0),nc=(S.days[D]||{}).nc||{};let md=nc.m||0;const pick={};
+ const o=sheet('<h2>'+(isT?'🌙 Night check-in':'☀️ Close yesterday')+'</h2><p class="lbl" style="margin:2px 0 6px">30 seconds. Honest answers only.</p>'+L.map(h=>{const r=hrec(h,D)||{},c=h.ty==='c'||h.ty==='m'||h.ty==='l';return'<div class="jq" data-n="'+esc(h.id)+'"><span style="font-size:22px">'+h.ic+'</span><span class="t">'+esc(h.n)+'<small>'+esc(gTxt(h,D)||(h.wk?'':fTxt(h)))+'</small></span>'+(r.k==='s'?'<span class="lbl">Skipped</span>':c?(h.pf&&h.ty!=='l'?'<b>'+fmt(r.v||0)+'</b>':'<input class="inp" type="number" inputmode="numeric" min="0" style="width:84px;text-align:center" data-v value="'+(r.v??'')+'" placeholder="0">'):'<button data-y="1" aria-pressed="'+(r.k==='d')+'" aria-label="Yes">✓</button><button data-y="0" aria-pressed="'+(r.k==='f')+'" aria-label="No">✗</button>')+'</div>'}).join('')+
+ '<p style="margin:14px 0 4px;font-weight:800">How was the day?</p><div class="hseg moods">'+MOOD.map((m,i)=>'<button data-md="'+(i+1)+'" aria-pressed="'+(md===i+1)+'">'+m+'</button>').join('')+'</div><p style="margin:14px 0 4px;font-weight:800">Top 3 for '+(isT?'tomorrow':'today')+'</p>'+[0,1,2].map(i=>'<input class="inp" data-tk maxlength="90" placeholder="'+(i+1)+'." style="margin-bottom:6px" value="'+esc((TDL(nx).filter(t=>t.p)[i]||{}).n||'')+'">').join('')+'<button class="btn pink" id="nt-s" style="width:100%;margin-top:8px">'+(isT?'Close my day':'Save')+(nc.t||!isT?'':' · +10')+'</button>');
+ o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.y!=null){const id=b.closest('[data-n]').dataset.n;pick[id]=+b.dataset.y;for(const x of b.parentNode.querySelectorAll('[data-y]'))x.setAttribute('aria-pressed',x===b);return}
+  if(b.dataset.md){md=+b.dataset.md;for(const x of o.querySelectorAll('[data-md]'))x.setAttribute('aria-pressed',x===b);return}
+  if(b.id==='nt-s'){let slip=null,n=0;for(const row of o.querySelectorAll('[data-n]')){const h=H(row.dataset.n),i=row.querySelector('[data-v]'),r=hrec(h,D);if(!h)continue;if(i){if(i.value!==''&&(!r||+i.value!==r.v)){const z=setRec(h,D,Math.max(0,Math.min(100000,+i.value)));if(z.now==='d'&&z.was!=='d')n++}}else if(h.id in pick){if(pick[h.id]){if(!r||r.k!=='d'){setRec(h,D,h.ty==='q'?'clean':1);n++}}else if(h.ty==='q'){if(!r||r.k!=='f'){if(slip)slipQuiet(h.id,D);else slip=h.id}}else if(r)setRec(h,D,null)}}
+   const tk=[...o.querySelectorAll('[data-tk]')].map(i=>i.value.trim()).filter(Boolean),old=TDL(nx).filter(t=>t.p);if(tk.length&&JSON.stringify(tk)!==JSON.stringify(old.map(t=>t.n)))tdSet(nx,L=>[...L.filter(t=>!t.p),...tk.map((s,i)=>{const z=old.find(t=>t.n===s);if(z)return z;const p=parseTask(s);return{id:'t'+Date.now().toString(36)+i,n:p.n||s,p:1,...(p.tm?{tm:p.tm}:{})}})]);
+   const v=dayObj(D);v.nc={...(v.nc||{}),t:(v.nc||{}).t||Date.now(),...(md?{m:md}:{}),...(isT?{b:1}:{})};markDay(D);o.remove();tone([523,659,784],.12);if(isT)confetti(80);toast((n?n+' habit'+(n>1?'s':'')+' marked · ':'')+(isT?'Day closed. Sleep well 🌙':'Yesterday is closed ✓'));celebrate();render();if(slip)slipSheet(slip,D)}})}
+
+/* ================= ROUTINE: one habit after the other ================= */
+const PTN={m:'morning',a:'afternoon',n:'evening'},ptNow=()=>{const m=nowMin();return m<720?'m':m<1020?'a':'n'};
+const rtList=()=>hToday(today()).filter(h=>h.ty!=='q'&&h.ty!=='l'&&!(h.au&&bandHas(h,today()))&&hPart(h)===ptNow()&&!hSt(h,today()).ok);
+function routine(){const L=rtList();let i=0;const o=document.createElement('div');o.className='hlive sheet_';document.body.appendChild(o);
+ const dr=()=>{while(i<L.length&&hSt(L[i],today()).ok)i++;if(i>=L.length){o.remove();confetti(140);tone([523,659,784,1047],.16);toast('Your '+PTN[ptNow()]+' is done 🎉');hAfter();return}const h=L[i],c=h.ty==='c'||h.ty==='m',r=hrec(h,today())||{};o.innerHTML='<p>'+(i+1)+' of '+L.length+'</p><div style="font-size:90px;line-height:1.1">'+h.ic+'</div><h2 style="font-size:30px;color:#fff;margin:8px 0">'+esc(h.n)+'</h2><p>'+esc(c?(r.v?fmt(r.v)+' of ':'')+gTxt(h,today()):h.why||'')+'</p>'+(c?'<button class="btn" data-r="live" style="flex:none;padding:0 22px;margin-top:10px">'+(h.ty==='m'?'⏱️ Start timer':'👆 Count live')+'</button>':'')+'<div class="row"><button class="btn" data-r="later">Later</button>'+(h.pf?'':'<button class="btn pink" data-r="done">Done ✓</button>')+'</div><button data-r="x" aria-label="Close" style="position:absolute;top:calc(12px + env(safe-area-inset-top));right:16px;background:none;border:0;color:#fff;font-size:28px;width:48px;height:48px">×</button>'};
+ dr();o.addEventListener('click',e=>{const k=(e.target.closest('[data-r]')||{dataset:{}}).dataset.r;if(!k)return;const h=L[i];if(k==='x'){o.remove();hAfter()}else if(k==='later'){i++;dr()}else if(k==='done'){const r=setRec(h,today(),h.ty==='y'?1:tgt(h,today()));hDone(h,today(),r,null);i++;dr()}else{const iv=setInterval(()=>{if(document.querySelectorAll('.hlive').length<2){clearInterval(iv);if(o.isConnected)dr()}},400);h.ty==='m'?liveTimer(h.id):liveCount(h.id)}})}
+
+/* ================= HOLIDAY, SICK DAYS, WELCOME BACK ================= */
+function awaySheet(f){const L=(C().away||[]).slice().reverse(),t=today(),o=sheet('<h2>🏖️ Holiday or sick days</h2><p class="lbl">Habits rest on these days and your streaks wait. Up to 21 days at a time.</p><div class="h2c"><div class="hl2"><span>From</span><input class="inp" type="date" id="aw-f" value="'+(f||t)+'"></div><div class="hl2"><span>To</span><input class="inp" type="date" id="aw-t" value="'+(f?add(t,-1):add(t,2))+'"></div></div><button class="btn pink" id="aw-s" style="width:100%;margin-top:12px">Save</button>'+L.slice(0,6).map(a=>'<div class="row sp" style="padding:8px 0;border-top:1px solid var(--line);margin-top:8px"><span>'+fmtD(a.f)+' to '+fmtD(a.t)+'</span>'+(a.t>=t?'<button class="lnk" data-x="'+a.f+'">End now</button>':'')+'</div>').join(''));
+ o.addEventListener('click',e=>{const x=(e.target.closest('[data-x]')||{dataset:{}}).dataset.x;if(x){editCfg(c=>{c.away=c.away.map(a=>a.f===x?{...a,t:add(t,-1)}:a).filter(a=>a.t>=a.f)});o.remove();toast('Welcome back 💪');render();return}
+  if(e.target.id!=='aw-s')return;const a=o.querySelector('#aw-f').value,b=o.querySelector('#aw-t').value;if(!a||!b||b<a){toast('Check the dates');return}if(dn(a,b)>20){toast('Up to 21 days at a time');return}if(a<add(t,-7)){toast('Only the last 7 days can be added');return}editCfg(c=>{c.away=[...(c.away||[]).filter(z=>z.t<a||z.f>b),{f:a,t:b}].sort((p,q)=>p.f<q.f?-1:1).slice(-40)});o.remove();toast('Saved. Rest without guilt 🌿');render()})}
+const isAway=d=>(C().away||[]).some(a=>d>=a.f&&d<=a.t);
+let cbGap=0,cbFrom='';
+{const t=today();let l=lsGet('lgx3_open');if(!l)for(const d of Object.keys(S.days).sort())if(d<t&&(Object.keys(S.days[d].at||{}).length||S.days[d].hb||S.days[d].nc||(S.days[d].food||[]).length))l=d;if(l&&l<t&&!(S.days[t]||{}).hb&&!(S.days[t]||{}).nc){const g=dn(l,t)-1;if(g>=2)lsSet('lgx3_back',{d:t,g,f:add(l,1)})}lsSet('lgx3_open',t);const b=lsGet('lgx3_back');if(b&&b.d===t){cbGap=b.g;cbFrom=b.f}}
+function renderCome(){const el=$('hcome');if(!el)return;let x='';const t=today(),y=add(t,-1),nm=nowMin(),isT=cur===t;
+ if(isT&&cbGap){const h=hToday(t).filter(h=>h.ty!=='q'&&h.ty!=='l'&&!hSt(h,t).ok)[0];x+='<div class="card" style="border:2px solid var(--acc);margin-top:14px"><h2>Welcome back 👋</h2><p style="margin:4px 0 10px">'+cbGap+' days away. Your points, level and history are all here. Do just one thing now.</p>'+(h?'<button class="btn pink" data-cb="h" data-id="'+esc(h.id)+'" style="width:100%">'+h.ic+' '+esc(h.n)+(gTxt(h,t)?' · '+esc(gTxt(h,t)):'')+'</button>':'<button class="btn pink" data-cb="n" style="width:100%">🌱 Pick one habit</button>')+'<div class="row sp" style="margin-top:10px"><button class="lnk" data-cb="a">I was sick or travelling</button><button class="lnk" data-cb="x">Close</button></div></div>'}
+ if(isT&&!cbGap){const od=TDL(y).filter(k=>!k.dn&&!k.mv);if(od.length)x+='<div class="card" style="margin-top:14px"><div class="row sp" style="gap:8px"><span><b>'+od.length+' task'+(od.length>1?'s':'')+' left from yesterday</b><br><small class="lbl">'+esc(od.map(k=>k.n).slice(0,2).join(', '))+(od.length>2?'…':'')+'</small></span><span class="row" style="gap:6px"><button class="btn pink" data-cb="mv" style="padding:0 14px">Move</button><button class="btn alt" data-cb="dr" style="padding:0 14px">Drop</button></span></div></div>'}
+ if(isT&&!cbGap)x+=nightCard();el.innerHTML=x}
+function nightCard(){const t=today(),y=add(t,-1),nm=nowMin(),nc=(S.days[t]||{}).nc;if(nm>=1170&&!nc)return'<button class="setup" data-cb="nt"><span>🌙</span><span class="t"><b>Night check-in</b><small>'+(nOpen(t).length?nOpen(t).length+' habits open · ':'')+'mood and tomorrow\'s top 3 · 30 sec · +10</small></span><span>›</span></button>';
+ const o=nOpen(y).length;if(nm<1170&&o&&!(S.days[y]||{}).nc&&!isAway(y))return'<button class="setup" data-cb="ny"><span>☀️</span><span class="t"><b>Close yesterday</b><small>'+o+' habit'+(o>1?'s':'')+' not marked · 20 sec</small></span><span>›</span></button>';return''}
+function cbTap(e){const b=e.target.closest('[data-cb]');if(!b)return false;const k=b.dataset.cb,y=add(today(),-1);
+ if(k==='nt')nightSheet(today());else if(k==='ny')nightSheet(y);else if(k==='rt')routine();else if(k==='aw')awaySheet();else if(k==='td')tdSheet();
+ else if(k==='mv'){const L=TDL(y).filter(t=>!t.dn&&!t.mv);tdSet(today(),T_=>[...T_,...L.map(({tm,...t})=>t)]);tdSet(y,T_=>T_.map(t=>t.dn?t:{...t,mv:1}));render()}
+ else if(k==='dr'){tdSet(y,T_=>T_.map(t=>t.dn?t:{...t,mv:1}));render()}
+ else if(k==='h'){cbGap=0;lsSet('lgx3_back',null);habTap(b.dataset.id,today(),b);renderCome()}else if(k==='n'){cbGap=0;lsSet('lgx3_back',null);go('habits');habIdeas()}else if(k==='a'){const f=[cbFrom,add(today(),-7)].sort()[1];cbGap=0;lsSet('lgx3_back',null);renderCome();awaySheet(f)}else if(k==='x'){cbGap=0;lsSet('lgx3_back',null);renderCome()}else if(typeof cb2==='function')cb2(k,b);return true}
+$('hcome').addEventListener('click',cbTap);$('td-add').onclick=()=>tdSheet(cur>today()?cur:today());
+function hExtraTop(){const r=rtList();return(hD===today()?nightCard():'')+(r.length>1&&hD===today()?'<button class="btn pink" data-cb="rt" style="width:100%;margin-top:12px">▶ Start my '+PTN[ptNow()]+' ('+r.length+')</button>':'')}
+function hExtraEnd(){return'<div class="hgrid" style="grid-template-columns:1fr 1fr;margin-top:12px"><button class="btn alt" data-cb="aw">🏖️ Holiday or sick</button><button class="btn alt" data-cb="td">📌 Plan my day</button></div>'}
+function hExtraTap(b){return cbTap({target:b})}
 
 /*HABEND*/
 /* ================= MY DAY: one timeline, one tap ================= */
@@ -2476,7 +2569,7 @@ $('next').onclick=()=>{if(cur<today()){cur=add(cur,1);render()}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;newDay();pull();softRender()});
 let dayWas=today();
 function newDay(){const t=today();if(t===dayWas)return false;if(cur===dayWas)cur=t;dayWas=t;autoWeek();return true}
-setInterval(()=>{if(document.visibilityState==='visible'){if(newDay())softRender();else if(!document.querySelector('.sheet,.hlive')&&!typing()){if(tab==='today'){renderHstrip();renderTimeline()}else if(tab==='habits')renderHabits()}}},60000);
+setInterval(()=>{if(document.visibilityState==='visible'){if(newDay())softRender();else if(!document.querySelector('.sheet,.hlive')&&!typing()){if(tab==='today'){renderCome();renderHstrip();renderTimeline()}else if(tab==='habits')renderHabits()}}},60000);
 /* phone Back button: close the open card, then go to My day, then leave */
 let bkOn=false;const bkArm=()=>{try{history.pushState({lg:1},'')}catch(e){}bkOn=true};
 addEventListener('pointerdown',()=>{if(!bkOn)bkArm()},true);
